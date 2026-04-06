@@ -8,10 +8,10 @@ __pycache__/
 *.py[cod]
 
 # Django-specific
-db.sqlite3
+# db.sqlite3
 .env
-static_cdn/
-media/
+# static_cdn/
+# media/
 
 # Environment Variables
 .env
