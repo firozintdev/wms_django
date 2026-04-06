@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}Profile & Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-person-circle me-2" style="color:var(--primary)"></i>My Profile</h1>
+</div>
+
+<div class="row g-3">
+  <!-- Profile Info -->
+  <div class="col-lg-5">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-person-fill"></i> Account Info</h5></div>
+      <div style="text-align:center;padding:20px 0;">
+        <div style="width:72px;height:72px;background:var(--primary);border-radius:50%;
+            display:inline-flex;align-items:center;justify-content:center;
+            font-size:28px;font-weight:800;color:#fff;margin-bottom:14px;">
+          {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+        </div>
+        <h5 style="font-weight:800;margin:0;">{{ user.get_full_name|default:user.username }}</h5>
+        <p style="color:#718096;font-size:13px;margin-top:4px;">{{ user.email }}</p>
+        <div style="margin-top:8px;">
+          {% if user.is_staff %}<span class="badge-approved">System Admin</span>
+          {% elif user.is_wh_staff %}<span class="badge-active">Warehouse Staff</span>
+          {% elif user.is_main_user %}<span class="badge-submitted">Main Account User</span>
+          {% else %}<span class="badge-draft">Sub-User</span>{% endif %}
+        </div>
+      </div>
+
+      <table style="width:100%;font-size:13.5px;margin-top:8px;">
+        <tr><td style="color:#718096;padding:6px 0;width:40%;">Username</td><td><strong>{{ user.username }}</strong></td></tr>
+        <tr><td style="color:#718096;padding:6px 0;">Email</td><td>{{ user.email }}</td></tr>
+        {% if user.account %}
+        <tr><td style="color:#718096;padding:6px 0;">Company</td><td><strong>{{ user.account.company_name }}</strong></td></tr>
+        <tr><td style="color:#718096;padding:6px 0;">Account Status</td><td><span class="badge-{{ user.account.status|lower }}">{{ user.account.status }}</span></td></tr>
+        {% endif %}
+        <tr><td style="color:#718096;padding:6px 0;">Member Since</td><td>{{ user.date_joined|date:"d M Y" }}</td></tr>
+        <tr><td style="color:#718096;padding:6px 0;">Last Login</td><td>{{ user.last_login|date:"d M Y H:i" }}</td></tr>
+      </table>
+    </div>
+
+    <!-- Permissions for sub-users -->
+    {% if not user.is_main_user and not user.is_wh_staff and not user.is_staff %}
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-shield-check-fill"></i> My Permissions</h5></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% if user.can_manage_products %}
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:#e6f9f0;border-radius:8px;">
+          <i class="bi bi-check-circle-fill" style="color:#27ae60;font-size:16px;"></i>
+          <span style="font-weight:600;font-size:13px;">Manage Products</span>
+        </div>
+        {% endif %}
+        {% if user.can_create_inbound %}
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:#ebf4ff;border-radius:8px;">
+          <i class="bi bi-check-circle-fill" style="color:#1a6bbf;font-size:16px;"></i>
+          <span style="font-weight:600;font-size:13px;">Create Inbound Requests</span>
+        </div>
+        {% endif %}
+        {% if user.can_create_dispatch %}
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:#f3ebff;border-radius:8px;">
+          <i class="bi bi-check-circle-fill" style="color:#805ad5;font-size:16px;"></i>
+          <span style="font-weight:600;font-size:13px;">Create Dispatch Notes</span>
+        </div>
+        {% endif %}
+        {% if user.can_view_billing %}
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:#fff3e0;border-radius:8px;">
+          <i class="bi bi-check-circle-fill" style="color:#e67e22;font-size:16px;"></i>
+          <span style="font-weight:600;font-size:13px;">View Billing & Invoices</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Change Password -->
+  <div class="col-lg-7">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-lock-fill"></i> Change Password</h5></div>
+      <form method="post" action="/accounts/change-password/">
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label">Current Password *</label>
+          <input type="password" name="current_password" class="form-control"
+                 placeholder="Enter current password" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">New Password *</label>
+          <input type="password" name="new_password" class="form-control"
+                 placeholder="Minimum 8 characters" minlength="8" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Confirm New Password *</label>
+          <input type="password" name="confirm_password" class="form-control"
+                 placeholder="Repeat new password" required>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn-wms btn-wms-primary">
+            <i class="bi bi-shield-lock-fill"></i> Update Password
+          </button>
+        </div>
+      </div>
+      </form>
+    </div>
+
+    {% if user.account %}
+    <!-- Account Details Card -->
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-building-fill"></i> Company Details</h5>
+        <span class="badge-{{ user.account.status|lower }}">{{ user.account.status }}</span>
+      </div>
+      <div class="row g-2" style="font-size:13.5px;">
+        <div class="col-md-6">
+          <div style="color:#718096;font-size:12px;margin-bottom:2px;">Company Name</div>
+          <strong>{{ user.account.company_name }}</strong>
+        </div>
+        <div class="col-md-6">
+          <div style="color:#718096;font-size:12px;margin-bottom:2px;">Account Type</div>
+          <strong>{{ user.account.account_type }}</strong>
+        </div>
+        <div class="col-md-6">
+          <div style="color:#718096;font-size:12px;margin-bottom:2px;">Trade License</div>
+          <strong style="font-family:monospace;">{{ user.account.trade_license }}</strong>
+        </div>
+        <div class="col-md-6">
+          <div style="color:#718096;font-size:12px;margin-bottom:2px;">Tax Number</div>
+          <strong style="font-family:monospace;">{{ user.account.tax_number|default:"–" }}</strong>
+        </div>
+        <div class="col-12">
+          <div style="color:#718096;font-size:12px;margin-bottom:2px;">Address</div>
+          <strong>{{ user.account.address }}</strong>
+        </div>
+        <div class="col-md-6">
+          <div style="color:#718096;font-size:12px;margin-bottom:2px;">Contact</div>
+          <strong>{{ user.account.contact_person }}</strong>
+        </div>
+        <div class="col-md-6">
+          <div style="color:#718096;font-size:12px;margin-bottom:2px;">Phone</div>
+          <strong>{{ user.account.contact_phone }}</strong>
+        </div>
+        {% if user.account.auto_inbound_approval %}
+        <div class="col-12">
+          <div style="background:#e6f9f0;border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:8px;">
+            <i class="bi bi-lightning-charge-fill" style="color:#27ae60;"></i>
+            <span style="font-size:13px;font-weight:600;color:#276749;">Auto-Approval enabled for inbound requests</span>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick links -->
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-grid-fill"></i> Quick Actions</h5></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        {% if user.has_product_access %}<a href="/materials/create/" class="btn-wms btn-wms-outline"><i class="bi bi-plus-lg"></i> Add Material</a>{% endif %}
+        {% if user.has_inbound_access %}<a href="/inbound/create/" class="btn-wms btn-wms-outline"><i class="bi bi-arrow-down-circle"></i> New Inbound</a>{% endif %}
+        {% if user.has_dispatch_access %}<a href="/dispatch/create/" class="btn-wms btn-wms-outline"><i class="bi bi-arrow-up-circle"></i> New Dispatch</a>{% endif %}
+        {% if user.is_main_user %}<a href="/accounts/sub-users/create/" class="btn-wms btn-wms-outline"><i class="bi bi-person-plus"></i> Add Sub-User</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

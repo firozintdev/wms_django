@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}New Dispatch{% endblock %}
+{% block page_title %}New Dispatch Note{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-arrow-up-circle-fill me-2" style="color:var(--primary)"></i>New Dispatch Note</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/dispatch/">Dispatch Notes</a></li>
+      <li class="breadcrumb-item active">New</li>
+    </ol></nav>
+  </div>
+</div>
+
+<form method="post">
+{% csrf_token %}
+<div class="row g-3">
+
+  <!-- Driver Info -->
+  <div class="col-lg-4">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-person-badge-fill"></i> Driver Information</h5></div>
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label">Driver Name *</label>
+          <input type="text" name="driver_name" class="form-control" placeholder="Full name" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Driver ID / License</label>
+          <input type="text" name="driver_id_number" class="form-control" placeholder="ID number">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Vehicle Plate *</label>
+          <input type="text" name="vehicle_plate" class="form-control" placeholder="e.g. DXB 1234" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Destination</label>
+          <input type="text" name="destination" class="form-control" placeholder="e.g. Dubai Port">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Notes</label>
+          <textarea name="notes" class="form-control" rows="2"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="wms-card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+        <span style="font-size:13px;color:#718096;">Selected Pallets</span>
+        <strong id="palletCount" style="color:var(--primary);">0</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:16px;">
+        <span style="font-size:13px;color:#718096;">Selected Spaces</span>
+        <strong id="spaceCount" style="color:#27ae60;">0</strong>
+      </div>
+      <div class="alert alert-info mb-3" style="font-size:12.5px;">
+        <i class="bi bi-info-circle me-2"></i>
+        WH staff will confirm the dispatch and issue a gate pass. Dispatch note must be signed by driver.
+      </div>
+      <button type="submit" class="btn-wms btn-wms-primary w-100 justify-content-center mb-2">
+        <i class="bi bi-send"></i> Submit Dispatch Note
+      </button>
+      <a href="/dispatch/" class="btn-wms btn-wms-outline w-100 justify-content-center">
+        <i class="bi bi-arrow-left"></i> Cancel
+      </a>
+    </div>
+  </div>
+
+  <!-- Pallet Selection -->
+  <div class="col-lg-8">
+
+    <!-- Pallets Tab -->
+    {% if pallets %}
+    <div class="wms-card mb-3">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-boxes"></i> Select Pallets</h5>
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="selectAll(true)" class="btn-wms btn-wms-outline btn-wms-sm">
+            <i class="bi bi-check-all"></i> All
+          </button>
+          <button type="button" onclick="selectAll(false)" class="btn-wms btn-wms-outline btn-wms-sm">
+            <i class="bi bi-x"></i> None
+          </button>
+          <span style="font-size:12px;background:#e6f9f0;color:#27ae60;padding:4px 12px;border-radius:6px;font-weight:700;">
+            {{ pallets.count }} In Stock
+          </span>
+        </div>
+      </div>
+      <div style="max-height:360px;overflow-y:auto;">
+        <table class="wms-table">
+          <thead>
+            <tr>
+              <th style="width:36px;"><input type="checkbox" id="selectAllCb" onchange="toggleAll(this)"></th>
+              <th>Barcode</th><th>Material</th><th>Bin Location</th><th>Received</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pallet in pallets %}
+            <tr>
+              <td>
+                <input type="checkbox" name="pallet_ids" value="{{ pallet.id }}"
+                  class="pallet-cb" onchange="updateCount()">
+              </td>
+              <td class="barcode-cell">{{ pallet.barcode }}</td>
+              <td>{{ pallet.material.name }}</td>
+              <td>
+                {% if pallet.bin_location %}
+                <span style="background:#ebf4ff;color:#1a6bbf;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700;">{{ pallet.bin_location }}</span>
+                {% else %}<span style="color:#a0aec0;">–</span>{% endif %}
+              </td>
+              <td style="font-size:11px;color:#718096;">{{ pallet.created_at|date:"d M Y" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="wms-card mb-3">
+      <div class="empty-state" style="padding:30px;">
+        <i class="bi bi-box-seam"></i>
+        <h6>No pallets in stock</h6>
+        <p>All pallets have been dispatched or none received yet.</p>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Space Allocations -->
+    {% if spaces %}
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-grid-3x3-gap-fill"></i> Select Space Allocations</h5>
+        <span style="font-size:12px;background:#e6f9f0;color:#27ae60;padding:4px 12px;border-radius:6px;font-weight:700;">{{ spaces.count }} Active</span>
+      </div>
+      <table class="wms-table">
+        <thead>
+          <tr><th style="width:36px;">✓</th><th>Material</th><th>Total Qty</th><th>Total Sqm</th><th>Release Qty</th></tr>
+        </thead>
+        <tbody>
+          {% for space in spaces %}
+          <tr>
+            <td>
+              <input type="checkbox" name="space_allocation_ids" value="{{ space.id }}"
+                class="space-cb" onchange="updateCount()">
+            </td>
+            <td><strong>{{ space.material.name }}</strong></td>
+            <td>{{ space.qty }} units</td>
+            <td>{{ space.total_sqm }} sqm</td>
+            <td>
+              <input type="number" name="space_qtys" class="form-control form-control-sm"
+                min="1" max="{{ space.qty }}" value="{{ space.qty }}" style="width:80px;">
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateCount() {
+  const pc = document.querySelectorAll('.pallet-cb:checked').length;
+  const sc = document.querySelectorAll('.space-cb:checked').length;
+  document.getElementById('palletCount').textContent = pc;
+  document.getElementById('spaceCount').textContent  = sc;
+}
+function toggleAll(cb) {
+  document.querySelectorAll('.pallet-cb').forEach(c => c.checked = cb.checked);
+  updateCount();
+}
+function selectAll(state) {
+  document.querySelectorAll('.pallet-cb').forEach(c => c.checked = state);
+  document.getElementById('selectAllCb').checked = state;
+  updateCount();
+}
+</script>
+{% endblock %}

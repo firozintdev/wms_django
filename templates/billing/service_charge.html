@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Add Service Charge{% endblock %}
+{% block page_title %}Add Extra Service Charge{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-plus-circle-fill me-2" style="color:var(--primary)"></i>Add Service Charge</h1>
+</div>
+
+<div class="row justify-content-center">
+<div class="col-lg-7">
+<form method="post">
+{% csrf_token %}
+<div class="wms-card">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-link-45deg"></i> Link to GRN or Dispatch</h5>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label">Type *</label>
+      <select name="chargeable_type" id="chargeType" class="form-select" required onchange="updateOptions()">
+        <option value="">Select type...</option>
+        <option value="grn">GRN (Receiving)</option>
+        <option value="dispatch">Dispatch Note (Sending)</option>
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Select GRN / Dispatch *</label>
+      <select name="chargeable_id" id="chargeId" class="form-select" required>
+        <option value="">Select type first...</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="wms-card">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-receipt"></i> Charge Details</h5>
+  </div>
+  <div class="row g-3">
+    <div class="col-12">
+      <label class="form-label">Extra Service *</label>
+      <select name="extra_service_id" class="form-select" required>
+        <option value="">Select service...</option>
+        {% for svc in services %}
+        <option value="{{ svc.id }}">{{ svc.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Unit Price (SAR) *</label>
+      <input type="number" name="unit_price" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Quantity *</label>
+      <input type="number" name="qty" class="form-control" min="1" value="1" required>
+    </div>
+    <div class="col-12">
+      <label class="form-label">Notes</label>
+      <textarea name="notes" class="form-control" rows="2" placeholder="Optional description..."></textarea>
+    </div>
+  </div>
+</div>
+
+<div class="wms-card" style="display:flex;gap:12px;justify-content:flex-end;">
+  <a href="/dashboard/" class="btn-wms btn-wms-outline"><i class="bi bi-arrow-left"></i> Cancel</a>
+  <button type="submit" class="btn-wms btn-wms-primary">
+    <i class="bi bi-plus-circle"></i> Add Charge
+  </button>
+</div>
+</form>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const grns = [
+  {% for grn in grns %}
+  { id: {{ grn.id }}, label: "{{ grn.grn_number }} – {{ grn.account.company_name }}" },
+  {% endfor %}
+];
+const dispatches = [
+  {% for d in dispatches %}
+  { id: {{ d.id }}, label: "{{ d.dispatch_number }} – {{ d.account.company_name }}" },
+  {% endfor %}
+];
+
+function updateOptions() {
+  const type    = document.getElementById('chargeType').value;
+  const select  = document.getElementById('chargeId');
+  const options = type === 'grn' ? grns : type === 'dispatch' ? dispatches : [];
+
+  select.innerHTML = '<option value="">Select...</option>';
+  options.forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = o.id;
+    opt.textContent = o.label;
+    select.appendChild(opt);
+  });
+}
+</script>
+{% endblock %}

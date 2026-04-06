@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}New Pricing Agreement{% endblock %}
+{% block page_title %}New Pricing Agreement{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-tags-fill me-2" style="color:var(--primary)"></i>New Pricing Agreement</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/billing/pricing/">Pricing</a></li>
+      <li class="breadcrumb-item active">{{ account.company_name }}</li>
+    </ol></nav>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data">
+{% csrf_token %}
+<div class="row g-3">
+
+  <!-- Left: Rates -->
+  <div class="col-lg-7">
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-building"></i> Customer</h5>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;padding:12px;background:#f8fafc;border-radius:10px;">
+        <div style="width:44px;height:44px;background:var(--primary);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;">
+          {{ account.company_name|first|upper }}
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:15px;">{{ account.company_name }}</div>
+          <div style="font-size:12px;color:#718096;">{{ account.account_type }} · {{ account.contact_email }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-calendar-range"></i> Agreement Period</h5>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Effective From *</label>
+          <input type="date" name="effective_from" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Effective To</label>
+          <input type="date" name="effective_to" class="form-control">
+          <div class="form-text">Leave blank for open-ended agreement.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-boxes"></i> Pallet Rates</h5>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Storage Rate (per pallet / day) *</label>
+          <div style="position:relative;">
+            <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#718096;font-weight:600;">SAR</span>
+            <input type="number" name="pallet_storage_rate" class="form-control"
+              step="0.0001" min="0" placeholder="0.5000" required style="padding-left:50px;">
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Inbound Handling Fee (per pallet) *</label>
+          <div style="position:relative;">
+            <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#718096;font-weight:600;">SAR</span>
+            <input type="number" name="pallet_inbound_fee" class="form-control"
+              step="0.0001" min="0" placeholder="5.0000" required style="padding-left:50px;">
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Outbound Handling Fee (per pallet) *</label>
+          <div style="position:relative;">
+            <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#718096;font-weight:600;">SAR</span>
+            <input type="number" name="pallet_outbound_fee" class="form-control"
+              step="0.0001" min="0" placeholder="5.0000" required style="padding-left:50px;">
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Space Storage Rate (per sqm / day) *</label>
+          <div style="position:relative;">
+            <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#718096;font-weight:600;">SAR</span>
+            <input type="number" name="space_storage_rate" class="form-control"
+              step="0.0001" min="0" placeholder="0.0200" required style="padding-left:50px;">
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">VAT Percentage *</label>
+          <div style="position:relative;">
+            <input type="number" name="vat_percentage" class="form-control"
+              step="0.01" min="0" max="100" value="15" required style="padding-right:40px;">
+            <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#718096;font-weight:600;">%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Document + Actions -->
+  <div class="col-lg-5">
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-file-earmark-pdf-fill"></i> Agreement Document</h5>
+      </div>
+      <div style="border:2px dashed #e2e8f0;border-radius:10px;padding:24px;text-align:center;cursor:pointer;"
+           onclick="document.getElementById('agreementFile').click()">
+        <i class="bi bi-cloud-upload" style="font-size:32px;color:#cbd5e0;"></i>
+        <div style="font-size:13px;color:#718096;margin-top:8px;">Click to upload signed agreement</div>
+        <div style="font-size:11px;color:#a0aec0;margin-top:4px;">PDF only, max 10MB</div>
+      </div>
+      <input type="file" id="agreementFile" name="agreement_file"
+             accept=".pdf" style="display:none;"
+             onchange="document.getElementById('fileName').textContent=this.files[0]?.name||''">
+      <div id="fileName" style="margin-top:8px;font-size:12px;color:#718096;text-align:center;"></div>
+    </div>
+
+    <div class="wms-card" style="background:#fff3e0;border-color:#f0a500;">
+      <div style="font-size:13px;color:#7b3f00;">
+        <i class="bi bi-exclamation-triangle-fill me-2" style="color:#f0a500;"></i>
+        <strong>Note:</strong> Creating this agreement will <strong>deactivate</strong> any existing active agreement for {{ account.company_name }}.
+      </div>
+    </div>
+
+    <div class="wms-card">
+      <button type="submit" class="btn-wms btn-wms-primary w-100 justify-content-center mb-2">
+        <i class="bi bi-check-lg"></i> Create & Activate Agreement
+      </button>
+      <a href="/billing/pricing/" class="btn-wms btn-wms-outline w-100 justify-content-center">
+        <i class="bi bi-arrow-left"></i> Cancel
+      </a>
+    </div>
+  </div>
+
+</div>
+</form>
+{% endblock %}

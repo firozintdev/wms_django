@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block page_title %}Material Categories{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-folder-fill me-2" style="color:var(--primary)"></i>Material Categories</h1>
+  <a href="/materials/categories/create/" class="btn-wms btn-wms-primary">
+    <i class="bi bi-plus-lg"></i> Add Category
+  </a>
+</div>
+
+<div class="row g-3">
+  {% for cat in categories %}
+  <div class="col-md-4">
+    <div class="wms-card h-100">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-folder2-open me-2" style="color:var(--primary)"></i>{{ cat.name }}</h5>
+        <a href="/materials/categories/{{ cat.id }}/edit/" class="btn-wms btn-wms-outline btn-wms-sm">
+          <i class="bi bi-pencil-fill"></i> Edit
+        </a>
+      </div>
+
+      {% if cat.description %}
+      <p style="font-size:13px;color:#718096;margin-bottom:12px;">{{ cat.description }}</p>
+      {% endif %}
+
+      <!-- Materials count -->
+      <div style="display:flex;gap:16px;margin-bottom:14px;">
+        <div style="text-align:center;flex:1;background:#f8fafc;border-radius:8px;padding:10px;">
+          <div style="font-size:22px;font-weight:800;color:var(--primary);">{{ cat.material_set.count }}</div>
+          <div style="font-size:11px;color:#718096;">Materials</div>
+        </div>
+        <div style="text-align:center;flex:1;background:#f8fafc;border-radius:8px;padding:10px;">
+          <div style="font-size:22px;font-weight:800;color:#27ae60;">{{ cat.attributes.count }}</div>
+          <div style="font-size:11px;color:#718096;">Custom Attributes</div>
+        </div>
+      </div>
+
+      <!-- Attributes list -->
+      {% if cat.attributes.exists %}
+      <div style="font-size:11px;font-weight:700;color:#a0aec0;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">
+        Custom Fields
+      </div>
+      {% for attr in cat.attributes.all %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f2f5;font-size:12.5px;">
+        <span>{{ attr.label }}</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span style="background:#ebf4ff;color:#1a6bbf;padding:1px 7px;border-radius:4px;font-size:10px;">{{ attr.get_attr_type_display }}</span>
+          {% if attr.is_required %}
+          <span style="background:#fdeaea;color:#e53e3e;padding:1px 7px;border-radius:4px;font-size:10px;">Required</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <p style="font-size:12px;color:#a0aec0;text-align:center;padding:10px 0;">No custom attributes</p>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="wms-card">
+      <div class="empty-state">
+        <i class="bi bi-folder-x"></i>
+        <h6>No categories yet</h6>
+        <p>Create your first category to start defining materials.</p>
+        <a href="/materials/categories/create/" class="btn-wms btn-wms-primary">
+          <i class="bi bi-plus-lg"></i> Add First Category
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

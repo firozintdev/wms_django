@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Dispatch Notes{% endblock %}
+{% block page_title %}Dispatch Notes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-arrow-up-circle-fill me-2" style="color:var(--primary)"></i>Dispatch Notes</h1>
+  <a href="/dispatch/create/" class="btn-wms btn-wms-primary">
+    <i class="bi bi-plus-lg"></i> New Dispatch
+  </a>
+</div>
+
+<div class="wms-card">
+  <div class="wms-card-header"><h5><i class="bi bi-list-ul"></i> All Dispatch Notes</h5></div>
+  <table class="wms-table">
+    <thead>
+      <tr>
+        <th>Dispatch No.</th><th>Account</th><th>Driver</th>
+        <th>Vehicle</th><th>Gate Pass</th><th>Dispatched At</th>
+        <th>Status</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in dispatches %}
+      <tr>
+        <td><strong>{{ d.dispatch_number }}</strong></td>
+        <td>{{ d.account.company_name }}</td>
+        <td>{{ d.driver_name }}</td>
+        <td style="font-family:monospace;font-size:12px;">{{ d.vehicle_plate }}</td>
+        <td style="font-family:monospace;font-size:12px;">{{ d.gate_pass_number|default:"–" }}</td>
+        <td style="font-size:12px;">{{ d.dispatched_at|date:"d M Y H:i"|default:"–" }}</td>
+        <td><span class="badge-{{ d.status|lower }}">{{ d.status }}</span></td>
+        <td>
+          <a href="/dispatch/{{ d.id }}/" class="btn-wms btn-wms-outline btn-wms-sm">
+            <i class="bi bi-eye"></i> View
+          </a>
+          {% if d.status == 'Dispatched' %}
+          <a href="/dispatch/{{ d.id }}/print/" class="btn-wms btn-wms-primary btn-wms-sm ms-1">
+            <i class="bi bi-printer"></i> Print
+          </a>
+          {% endif %}
+          {% if d.status == 'Pending' and request.user.is_wh_staff %}
+          <a href="/dispatch/{{ d.id }}/confirm/"
+             class="btn-wms btn-wms-success btn-wms-sm ms-1"
+             onclick="return confirm('Confirm dispatch {{ d.dispatch_number }}?')">
+            <i class="bi bi-check-lg"></i> Confirm
+          </a>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8">
+        <div class="empty-state">
+          <i class="bi bi-arrow-up-circle"></i>
+          <h6>No dispatch notes yet</h6>
+          <p>Create a dispatch note to release goods from the warehouse.</p>
+        </div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

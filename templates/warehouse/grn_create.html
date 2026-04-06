@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Create GRN{% endblock %}
+{% block page_title %}Create GRN{% endblock %}
+
+{% block content %}
+{% load wms_filters %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-clipboard2-plus-fill me-2" style="color:var(--primary)"></i>Create Goods Receipt Note</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/warehouse/grns/">GRNs</a></li>
+      <li class="breadcrumb-item active">New GRN</li>
+    </ol></nav>
+  </div>
+</div>
+
+<!-- Inbound summary strip -->
+<div class="wms-card mb-3" style="border-left:4px solid #0f4c81;">
+  <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:13.5px;align-items:center;">
+    <div><span style="color:#718096;">Inbound Ref:</span> <strong>{{ inbound.reference }}</strong></div>
+    <div><span style="color:#718096;">Account:</span> <strong>{{ inbound.account.company_name }}</strong></div>
+    <div><span style="color:#718096;">Expected Arrival:</span> <strong>{{ inbound.expected_arrival_date|date:"d M Y" }}</strong></div>
+    <span class="badge-approved">Approved</span>
+  </div>
+</div>
+
+<form method="post" id="grnForm">
+{% csrf_token %}
+<div class="row g-3">
+
+  <!-- Vehicle & Gate Info -->
+  <div class="col-lg-5">
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-truck-front-fill"></i> Vehicle & Gate Info</h5>
+      </div>
+      <div class="row g-3">
+        <div class="col-6">
+          <label class="form-label">Gate Pass Number *</label>
+          <input type="text" name="gate_pass_number" class="form-control" placeholder="e.g. GP-2026001" required>
+        </div>
+        <div class="col-6">
+          <label class="form-label">Seal Number</label>
+          <input type="text" name="seal_number" class="form-control" placeholder="e.g. SL-4829">
+        </div>
+        <div class="col-6">
+          <label class="form-label">Driver Name *</label>
+          <input type="text" name="driver_name" class="form-control" placeholder="Full name" required>
+        </div>
+        <div class="col-6">
+          <label class="form-label">Driver ID / License</label>
+          <input type="text" name="driver_id_number" class="form-control" placeholder="ID number">
+        </div>
+        <div class="col-6">
+          <label class="form-label">Vehicle Plate *</label>
+          <input type="text" name="vehicle_plate" class="form-control" placeholder="e.g. DXB 1234" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Remarks</label>
+          <textarea name="remarks" class="form-control" rows="2" placeholder="Notes about this delivery..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="wms-card">
+      <div class="alert alert-info mb-3" style="font-size:12.5px;">
+        <i class="bi bi-info-circle me-2"></i>
+        After saving: barcodes generated, bin locations can be assigned, and the customer will be notified by email.
+      </div>
+      <button type="submit" class="btn-wms btn-wms-primary w-100 justify-content-center mb-2">
+        <i class="bi bi-clipboard2-check"></i> Complete GRN & Generate Barcodes
+      </button>
+      <a href="/warehouse/grns/" class="btn-wms btn-wms-outline w-100 justify-content-center">
+        <i class="bi bi-arrow-left"></i> Cancel
+      </a>
+    </div>
+  </div>
+
+  <!-- Items & Tag Values -->
+  <div class="col-lg-7">
+    {% for item in inbound.items.all %}
+    <div class="wms-card mb-3">
+      <div class="wms-card-header">
+        <h5>
+          <i class="bi bi-{% if item.material.product_type == 'Pallet' %}boxes{% else %}grid-3x3-gap-fill{% endif %}"></i>
+          {{ item.material.name }}
+          {% if item.material.sku %}<span style="font-size:11px;font-weight:400;color:#718096;margin-left:6px;">{{ item.material.sku }}</span>{% endif %}
+        </h5>
+        {% if item.material.product_type == 'Pallet' %}
+        <span class="badge-pallet">Pallet</span>
+        {% else %}
+        <span class="badge-space">Space · 25 sqm/unit</span>
+        {% endif %}
+      </div>
+
+      <!-- Qty & Condition -->
+      <div class="row g-3 mb-3">
+        <div class="col-md-5">
+          <label class="form-label">Received Qty *
+            <span style="color:#a0aec0;font-weight:400;font-size:11px;">(Expected: {{ item.expected_qty }})</span>
+          </label>
+          <input type="number" name="received_qty_{{ item.id }}"
+            class="form-control received-qty"
+            data-item="{{ item.id }}"
+            data-type="{{ item.material.product_type }}"
+            value="{{ item.expected_qty }}" min="0" required
+            {% if item.material.is_pallet %}onchange="updatePalletForms({{ item.id }})"{% endif %}>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Condition</label>
+          <select name="condition_{{ item.id }}" class="form-select">
+            <option value="Good">Good</option>
+            <option value="Damaged">Damaged</option>
+            <option value="Partial">Partial</option>
+          </select>
+        </div>
+        {% if item.material.is_space %}
+        <div class="col-12">
+          <div style="background:#e6f9f0;border-radius:8px;padding:10px 14px;font-size:12.5px;display:flex;gap:16px;">
+            <span style="color:#718096;">Total Area:</span>
+            <strong id="space_sqm_{{ item.id }}" style="color:#27ae60;">{{ item.expected_qty|add:0 }} units × 25 sqm = {% widthratio item.expected_qty 1 25 %} sqm</strong>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Pallet tag entry — one row per pallet -->
+      {% if item.material.is_pallet %}
+      {% with tags=item_tags|default_if_none:'' %}
+      {% if item.id in item_tags %}
+      <div id="tag-forms-{{ item.id }}">
+        <!-- Tags are rendered by JS initially based on expected_qty -->
+        <div style="font-size:12px;font-weight:700;color:#4a5568;margin-bottom:10px;padding:8px 12px;background:#f8fafc;border-radius:8px;">
+          <i class="bi bi-tags-fill me-2" style="color:var(--primary);"></i>
+          Tag Values per Pallet
+          <span style="color:#718096;font-weight:400;margin-left:6px;">(one row per pallet barcode)</span>
+        </div>
+
+        <!-- Initial pallet rows (based on expected_qty, updated by JS on qty change) -->
+        <div id="pallet-rows-{{ item.id }}">
+          {% for pallet_num in item.expected_qty|pallet_range %}
+          <div class="pallet-row-{{ item.id }}" style="border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:8px;background:#fafbfc;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+              <div style="width:28px;height:28px;background:var(--primary);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;">{{ pallet_num }}</div>
+              <span style="font-size:12.5px;font-weight:700;color:#4a5568;">Pallet #{{ pallet_num }}</span>
+              <span style="font-size:11px;color:#a0aec0;margin-left:4px;">— barcode auto-generated</span>
+            </div>
+            <div class="row g-2">
+              {% for tag in item_tags|dict_get:item.id %}
+              <div class="col-md-6">
+                <label style="font-size:11px;font-weight:700;color:#718096;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
+                  <span style="background:{% if tag.is_mandatory %}#0f4c81{% else %}#718096{% endif %};color:#fff;border-radius:5px;padding:1px 6px;font-size:10px;">{{ tag.tag_number }}</span>
+                  {{ tag.label }}
+                  {% if tag.is_mandatory %}<span style="color:#e53e3e;font-size:10px;">*</span>{% endif %}
+                </label>
+                <input type="text"
+                  name="tag_{{ item.id }}_{{ tag.tag_number }}_{{ pallet_num|add:"-1" }}"
+                  class="form-control form-control-sm"
+                  placeholder="{{ tag.label }}{% if tag.is_mandatory %} (required){% endif %}"
+                  {% if tag.is_mandatory %}required{% endif %}>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% endwith %}
+      {% endif %}
+
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Build a mapping: item_id -> [tag definitions]
+const itemTags = {
+  {% for item in inbound.items.all %}
+  {% if item.material.is_pallet and item.id in item_tags %}
+  "{{ item.id }}": [
+    {% for tag in item_tags|dict_get:item.id %}
+    { number: {{ tag.tag_number }}, label: "{{ tag.label }}", mandatory: {{ tag.is_mandatory|lower }} },
+    {% endfor %}
+  ],
+  {% endif %}
+  {% endfor %}
+};
+
+function buildPalletRow(itemId, palletNum, tags) {
+  let html = `
+    <div class="pallet-row-${itemId}" style="border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:8px;background:#fafbfc;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <div style="width:28px;height:28px;background:var(--primary);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;">${palletNum}</div>
+        <span style="font-size:12.5px;font-weight:700;color:#4a5568;">Pallet #${palletNum}</span>
+        <span style="font-size:11px;color:#a0aec0;margin-left:4px;">— barcode auto-generated</span>
+      </div>
+      <div class="row g-2">`;
+
+  tags.forEach(tag => {
+    const bg  = tag.mandatory ? '#0f4c81' : '#718096';
+    const req = tag.mandatory ? 'required' : '';
+    html += `
+      <div class="col-md-6">
+        <label style="font-size:11px;font-weight:700;color:#718096;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
+          <span style="background:${bg};color:#fff;border-radius:5px;padding:1px 6px;font-size:10px;">${tag.number}</span>
+          ${tag.label}
+          ${tag.mandatory ? '<span style="color:#e53e3e;font-size:10px;">*</span>' : ''}
+        </label>
+        <input type="text"
+          name="tag_${itemId}_${tag.number}_${palletNum - 1}"
+          class="form-control form-control-sm"
+          placeholder="${tag.label}${tag.mandatory ? ' (required)' : ''}"
+          ${req}>
+      </div>`;
+  });
+  html += `</div></div>`;
+  return html;
+}
+
+function updatePalletForms(itemId) {
+  const qty      = parseInt(document.querySelector(`[name="received_qty_${itemId}"]`).value) || 0;
+  const tags     = itemTags[itemId] || [];
+  const container= document.getElementById(`pallet-rows-${itemId}`);
+  if (!container) return;
+
+  let html = '';
+  for (let i = 1; i <= qty; i++) {
+    html += buildPalletRow(itemId, i, tags);
+  }
+  container.innerHTML = html;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}GRNs{% endblock %}
+{% block page_title %}Goods Receipt Notes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-clipboard2-check-fill me-2" style="color:var(--primary)"></i>GRN List</h1>
+</div>
+
+<div class="wms-card">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-list-ul"></i> All GRNs</h5>
+    <a href="/warehouse/pallets/" class="btn-wms btn-wms-outline btn-wms-sm">
+      <i class="bi bi-boxes"></i> View Pallets
+    </a>
+  </div>
+  <table class="wms-table">
+    <thead>
+      <tr>
+        <th>GRN No.</th><th>Account</th><th>Gate Pass</th>
+        <th>Driver</th><th>Vehicle</th><th>Received At</th>
+        <th>Pallets</th><th>Status</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for grn in grns %}
+      <tr>
+        <td><strong>{{ grn.grn_number }}</strong></td>
+        <td>{{ grn.account.company_name }}</td>
+        <td style="font-family:monospace;font-size:12px;">{{ grn.gate_pass_number }}</td>
+        <td>{{ grn.driver_name }}</td>
+        <td style="font-family:monospace;font-size:12px;">{{ grn.vehicle_plate }}</td>
+        <td style="font-size:12px;">{{ grn.received_at|date:"d M Y H:i"|default:"–" }}</td>
+        <td>
+          <span style="background:#ebf4ff;color:#1a6bbf;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700;">
+            {{ grn.items.all|length }} item(s)
+          </span>
+        </td>
+        <td><span class="badge-{{ grn.status|lower }}">{{ grn.status }}</span></td>
+        <td>
+          <a href="/warehouse/grns/{{ grn.id }}/" class="btn-wms btn-wms-outline btn-wms-sm">
+            <i class="bi bi-eye"></i> View
+          </a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9">
+        <div class="empty-state">
+          <i class="bi bi-clipboard2-x"></i>
+          <h6>No GRNs yet</h6>
+          <p>GRNs are created when approved inbound requests arrive.</p>
+        </div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

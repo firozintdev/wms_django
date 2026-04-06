@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Accounts{% endblock %}
+{% block page_title %}Account Management{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-building-fill-gear me-2" style="color:var(--primary)"></i>All Accounts</h1>
+  <a href="/accounts/register/" class="btn-wms btn-wms-primary"><i class="bi bi-plus-lg"></i> Add Account</a>
+</div>
+<div class="wms-card">
+  <div class="wms-card-header"><h5><i class="bi bi-list-ul"></i> Customer Accounts</h5></div>
+  <table class="wms-table">
+    <thead><tr><th>Company</th><th>Type</th><th>Contact</th><th>Trade License</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for acc in accounts %}
+      <tr>
+        <td><strong>{{ acc.company_name }}</strong></td>
+        <td>{{ acc.account_type }}</td>
+        <td><div>{{ acc.contact_person }}</div><div style="font-size:12px;color:#718096;">{{ acc.contact_email }}</div></td>
+        <td style="font-family:monospace;font-size:12px;">{{ acc.trade_license }}</td>
+        <td><span class="badge-{{ acc.status|lower }}">{{ acc.status }}</span></td>
+        <td style="font-size:12px;">{{ acc.created_at|date:"d M Y" }}</td>
+        <td>
+          {% if acc.status == "Pending" %}
+          <a href="/accounts/{{ acc.id }}/approve/" class="btn-wms btn-wms-success btn-wms-sm"><i class="bi bi-check-lg"></i> Approve</a>
+          <a href="/accounts/{{ acc.id }}/reject/" class="btn-wms btn-wms-danger btn-wms-sm ms-1"><i class="bi bi-x-lg"></i> Reject</a>
+          {% else %}<span style="color:#a0aec0;font-size:12px;">{{ acc.approved_at|date:"d M Y"|default:"–" }}</span>{% endif %}
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="7" class="text-center py-4 text-muted">No accounts found.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

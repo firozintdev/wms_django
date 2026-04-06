@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Generate Invoices{% endblock %}
+{% block page_title %}Generate Monthly Invoices{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-receipt-cutoff me-2" style="color:var(--primary)"></i>Generate Invoices</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/billing/invoices/">Invoices</a></li>
+      <li class="breadcrumb-item active">Generate</li>
+    </ol></nav>
+  </div>
+</div>
+
+<div class="row g-3 justify-content-center">
+  <div class="col-lg-7">
+
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-play-circle-fill"></i> Generate Monthly Billing</h5>
+      </div>
+
+      <div class="alert alert-info mb-4" style="font-size:13px;">
+        <i class="bi bi-info-circle me-2"></i>
+        This generates consolidated monthly invoices including:
+        pallet storage charges, space storage, inbound handling,
+        outbound handling, and any extra services — with VAT applied.
+      </div>
+
+      <form method="post">
+      {% csrf_token %}
+      <div class="row g-3">
+
+        <div class="col-md-5">
+          <label class="form-label">Month *</label>
+          <select name="month" class="form-select" required>
+            {% for num, name in months %}
+            <option value="{{ num }}" {% if num == default_month %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Year *</label>
+          <select name="year" class="form-select" required>
+            {% for yr in years %}
+            <option value="{{ yr }}" {% if yr == default_year %}selected{% endif %}>{{ yr }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Account</label>
+          <select name="account_id" class="form-select">
+            <option value="all">All Active Accounts ({{ accounts.count }})</option>
+            {% for acc in accounts %}
+            <option value="{{ acc.id }}">{{ acc.company_name }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Select a specific account or generate for all active accounts at once.</div>
+        </div>
+
+        <div class="col-12 mt-2">
+          <div style="background:#fff3e0;border-radius:10px;padding:14px;font-size:13px;margin-bottom:16px;">
+            <i class="bi bi-exclamation-triangle me-2" style="color:#e67e22;"></i>
+            <strong>Note:</strong> If an invoice already exists for a customer and period, it will be skipped.
+            Use the <code>python manage.py generate_invoices</code> command for scheduled runs.
+          </div>
+          <button type="submit" class="btn-wms btn-wms-primary">
+            <i class="bi bi-play-circle-fill"></i> Generate Invoices
+          </button>
+          <a href="/billing/invoices/" class="btn-wms btn-wms-outline ms-2">
+            <i class="bi bi-arrow-left"></i> Back to Invoices
+          </a>
+        </div>
+      </div>
+      </form>
+    </div>
+
+    <!-- Command line reference -->
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-terminal-fill"></i> Command Line</h5></div>
+      <p style="font-size:13px;color:#718096;margin-bottom:12px;">
+        You can also generate invoices from the terminal. Recommended for scheduled/automated runs.
+      </p>
+      <div style="background:#0d1b2a;border-radius:10px;padding:16px;">
+        <code style="color:#e6f9f0;font-size:13px;display:block;margin-bottom:8px;">
+          # Generate for last month (default):<br>
+          python manage.py generate_invoices
+        </code>
+        <code style="color:#e6f9f0;font-size:13px;display:block;">
+          # Generate for a specific month:<br>
+          python manage.py generate_invoices --month 2025-11
+        </code>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

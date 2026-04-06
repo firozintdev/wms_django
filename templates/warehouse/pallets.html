@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Pallets{% endblock %}
+{% block page_title %}Pallet Inventory{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-boxes me-2" style="color:var(--primary)"></i>Pallet Inventory</h1>
+</div>
+
+<!-- Status Filter Tabs -->
+<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+  <a href="/warehouse/pallets/"
+     class="btn-wms {% if not status %}btn-wms-primary{% else %}btn-wms-outline{% endif %}"
+     style="font-size:12px;">
+    All <span style="background:rgba(255,255,255,.25);border-radius:20px;padding:1px 8px;margin-left:4px;">{{ counts.all }}</span>
+  </a>
+  <a href="?status=In+Stock"
+     class="btn-wms {% if status == 'In Stock' %}btn-wms-success{% else %}btn-wms-outline{% endif %}"
+     style="font-size:12px;">
+    In Stock <span style="background:rgba(255,255,255,.25);border-radius:20px;padding:1px 8px;margin-left:4px;">{{ counts.in_stock }}</span>
+  </a>
+  <a href="?status=Dispatched"
+     class="btn-wms {% if status == 'Dispatched' %}btn-wms-primary{% else %}btn-wms-outline{% endif %}"
+     style="font-size:12px;{% if status == 'Dispatched' %}background:#805ad5;border-color:#805ad5;{% endif %}">
+    Dispatched <span style="background:rgba(255,255,255,.25);border-radius:20px;padding:1px 8px;margin-left:4px;">{{ counts.Dispatched }}</span>
+  </a>
+  <a href="?status=Reserved"
+     class="btn-wms {% if status == 'Reserved' %}btn-wms-primary{% else %}btn-wms-outline{% endif %}"
+     style="font-size:12px;{% if status == 'Reserved' %}background:#f0a500;border-color:#f0a500;{% endif %}">
+    Reserved <span style="background:rgba(255,255,255,.25);border-radius:20px;padding:1px 8px;margin-left:4px;">{{ counts.Reserved }}</span>
+  </a>
+</div>
+
+<div class="wms-card">
+  <!-- Search bar -->
+  <div class="wms-card-header">
+    <h5><i class="bi bi-upc-scan"></i> Pallets</h5>
+    <form method="get" style="display:flex;gap:8px;">
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      <input type="text" name="q" value="{{ q }}"
+             class="form-control form-control-sm"
+             placeholder="Search barcode, material, bin..."
+             style="width:240px;">
+      <button type="submit" class="btn-wms btn-wms-primary btn-wms-sm">
+        <i class="bi bi-search"></i>
+      </button>
+      {% if q %}<a href="/warehouse/pallets/" class="btn-wms btn-wms-outline btn-wms-sm"><i class="bi bi-x"></i></a>{% endif %}
+    </form>
+  </div>
+
+  <table class="wms-table">
+    <thead>
+      <tr>
+        <th>Barcode</th>
+        <th>Account</th>
+        <th>Material</th>
+        <th>Bin Location</th>
+        <th>Received</th>
+        <th>Status</th>
+        <th>Update Bin</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for pallet in pallets %}
+      <tr>
+        <td>
+          <div class="barcode-cell">
+            <i class="bi bi-upc-scan me-2" style="color:#1a6bbf;"></i>
+            <strong>{{ pallet.barcode }}</strong>
+          </div>
+        </td>
+        <td style="font-size:12px;">{{ pallet.account.company_name }}</td>
+        <td>{{ pallet.material.name }}
+          <div style="font-size:11px;color:#a0aec0;">{{ pallet.material.sku }}</div>
+        </td>
+        <td>
+          {% if pallet.bin_location %}
+          <span style="background:#ebf4ff;color:#1a6bbf;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:700;">
+            {{ pallet.bin_location }}
+          </span>
+          {% else %}
+          <span style="color:#e67e22;font-size:12px;"><i class="bi bi-exclamation-circle me-1"></i>Not assigned</span>
+          {% endif %}
+        </td>
+        <td style="font-size:12px;">{{ pallet.created_at|date:"d M Y" }}</td>
+        <td>
+          <span class="badge-{% if pallet.status == 'In Stock' %}active{% elif pallet.status == 'Dispatched' %}dispatched{% else %}pending{% endif %}">
+            {{ pallet.status }}
+          </span>
+        </td>
+        <td>
+          {% if request.user.is_wh_staff or request.user.is_staff %}
+          <form method="post" action="/warehouse/pallets/{{ pallet.id }}/bin/"
+                style="display:flex;gap:6px;">
+            {% csrf_token %}
+            <input type="text" name="bin_location" class="form-control form-control-sm"
+              value="{{ pallet.bin_location }}" placeholder="e.g. A1-01"
+              style="width:90px;">
+            <button type="submit" class="btn-wms btn-wms-success btn-wms-sm">
+              <i class="bi bi-check-lg"></i>
+            </button>
+          </form>
+          {% else %}
+          <span style="color:#a0aec0;font-size:12px;">–</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">
+        <div class="empty-state">
+          <i class="bi bi-box-seam"></i>
+          <h6>No pallets found</h6>
+          <p>{% if q %}No results for "{{ q }}"{% else %}No pallets in this category{% endif %}</p>
+        </div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Pagination -->
+  {% if pallets.has_other_pages %}
+  <div style="display:flex;justify-content:center;gap:6px;padding:16px 0;">
+    {% if pallets.has_previous %}
+    <a href="?page={{ pallets.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if status %}&status={{ status }}{% endif %}"
+       class="btn-wms btn-wms-outline btn-wms-sm"><i class="bi bi-chevron-left"></i></a>
+    {% endif %}
+
+    {% for num in pallets.paginator.page_range %}
+    {% if pallets.number == num %}
+    <span class="btn-wms btn-wms-primary btn-wms-sm">{{ num }}</span>
+    {% elif num > pallets.number|add:'-3' and num < pallets.number|add:'3' %}
+    <a href="?page={{ num }}{% if q %}&q={{ q }}{% endif %}{% if status %}&status={{ status }}{% endif %}"
+       class="btn-wms btn-wms-outline btn-wms-sm">{{ num }}</a>
+    {% endif %}
+    {% endfor %}
+
+    {% if pallets.has_next %}
+    <a href="?page={{ pallets.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if status %}&status={{ status }}{% endif %}"
+       class="btn-wms btn-wms-outline btn-wms-sm"><i class="bi bi-chevron-right"></i></a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

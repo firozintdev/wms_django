@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Extra Charges{% endblock %}
+{% block page_title %}Extra Service Charges{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-plus-circle-fill me-2" style="color:var(--primary)"></i>Extra Service Charges</h1>
+  {% if request.user.is_wh_staff or request.user.is_staff %}
+  <a href="/warehouse/grns/" class="btn-wms btn-wms-primary">
+    <i class="bi bi-clipboard2-check-fill"></i> Go to GRNs to Add Charge
+  </a>
+  {% endif %}
+</div>
+
+<!-- Filter bar (admin/staff only) -->
+{% if accounts %}
+<div class="wms-card mb-3">
+  <form method="get" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+    <div>
+      <label class="form-label" style="font-size:12px;">Filter by Account</label>
+      <select name="account_id" class="form-select form-select-sm" style="min-width:220px;">
+        <option value="">All Accounts</option>
+        {% for acc in accounts %}
+        <option value="{{ acc.id }}" {% if account_id == acc.id|stringformat:"s" %}selected{% endif %}>
+          {{ acc.company_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn-wms btn-wms-primary btn-wms-sm">
+      <i class="bi bi-funnel-fill"></i> Filter
+    </button>
+    {% if account_id %}
+    <a href="/billing/extra-charges/" class="btn-wms btn-wms-outline btn-wms-sm">
+      <i class="bi bi-x"></i> Clear
+    </a>
+    {% endif %}
+  </form>
+</div>
+{% endif %}
+
+<!-- Summary stats -->
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-icon orange"><i class="bi bi-tools"></i></div>
+      <div>
+        <div class="stat-value">{{ charges.paginator.count }}</div>
+        <div class="stat-label">Total Charges</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charges Table -->
+<div class="wms-card">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-list-ul"></i> All Extra Service Charges</h5>
+  </div>
+
+  <table class="wms-table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Account</th>
+        <th>Service</th>
+        <th>GRN / Reference</th>
+        <th class="num">Qty</th>
+        <th class="num">Unit Price</th>
+        <th class="num">Total</th>
+        <th>Added By</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for charge in charges %}
+      <tr>
+        <td style="font-size:12px;white-space:nowrap;">
+          {{ charge.created_at|date:"d M Y H:i" }}
+        </td>
+        <td>
+          <strong>{{ charge.account.company_name }}</strong>
+        </td>
+        <td>
+          <span style="background:#fff3e0;color:#e67e22;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:700;">
+            {{ charge.extra_service.name }}
+          </span>
+        </td>
+        <td style="font-size:12px;font-family:monospace;">
+          <!-- Resolve the linked GRN or Dispatch via ContentType -->
+          {% with ct_name=charge.content_type.model %}
+          {% if ct_name == 'grn' %}
+          <a href="/warehouse/grns/{{ charge.object_id }}/"
+             style="color:var(--primary);text-decoration:none;">
+            <i class="bi bi-clipboard2-check me-1"></i>GRN #{{ charge.object_id }}
+          </a>
+          {% elif ct_name == 'dispatchnote' %}
+          <a href="/dispatch/{{ charge.object_id }}/"
+             style="color:#805ad5;text-decoration:none;">
+            <i class="bi bi-arrow-up-circle me-1"></i>Dispatch #{{ charge.object_id }}
+          </a>
+          {% else %}
+          {{ ct_name }} #{{ charge.object_id }}
+          {% endif %}
+          {% endwith %}
+        </td>
+        <td class="num">{{ charge.qty }}</td>
+        <td class="num">{{ charge.unit_price|floatformat:4 }}</td>
+        <td class="num">
+          <strong style="color:var(--primary);">{{ charge.total|floatformat:2 }}</strong>
+        </td>
+        <td style="font-size:12px;">{{ charge.added_by }}</td>
+        <td style="font-size:12px;color:#718096;">{{ charge.notes|default:"–"|truncatechars:40 }}</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="9">
+          <div class="empty-state">
+            <i class="bi bi-tools"></i>
+            <h6>No extra charges yet</h6>
+            <p>
+              WH staff can add extra service charges (container offload, labor, etc.)
+              from inside any <a href="/warehouse/grns/">GRN detail page</a>.
+            </p>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Pagination -->
+  {% if charges.has_other_pages %}
+  <div style="display:flex;justify-content:center;gap:6px;padding:16px 0;border-top:1px solid #f0f2f5;">
+    {% if charges.has_previous %}
+    <a href="?page={{ charges.previous_page_number }}{% if account_id %}&account_id={{ account_id }}{% endif %}"
+       class="btn-wms btn-wms-outline btn-wms-sm"><i class="bi bi-chevron-left"></i></a>
+    {% endif %}
+    {% for num in charges.paginator.page_range %}
+      {% if charges.number == num %}
+      <span class="btn-wms btn-wms-primary btn-wms-sm">{{ num }}</span>
+      {% elif num > charges.number|add:"-3" and num < charges.number|add:"3" %}
+      <a href="?page={{ num }}{% if account_id %}&account_id={{ account_id }}{% endif %}"
+         class="btn-wms btn-wms-outline btn-wms-sm">{{ num }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if charges.has_next %}
+    <a href="?page={{ charges.next_page_number }}{% if account_id %}&account_id={{ account_id }}{% endif %}"
+       class="btn-wms btn-wms-outline btn-wms-sm"><i class="bi bi-chevron-right"></i></a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- How to add charges — instruction card -->
+{% if request.user.is_wh_staff or request.user.is_staff %}
+<div class="wms-card mt-3" style="border-left:4px solid #f0a500;">
+  <div style="display:flex;gap:14px;align-items:flex-start;">
+    <i class="bi bi-lightbulb-fill" style="color:#f0a500;font-size:24px;flex-shrink:0;margin-top:2px;"></i>
+    <div>
+      <div style="font-weight:700;font-size:14px;margin-bottom:6px;">How to Add an Extra Charge</div>
+      <ol style="font-size:13px;color:#718096;margin:0;padding-left:18px;">
+        <li>Go to <a href="/warehouse/grns/">Warehouse → GRNs</a></li>
+        <li>Open the GRN you want to add a charge to</li>
+        <li>Scroll to the <strong>Extra Service Charges</strong> section</li>
+        <li>Click <strong>Add Charge</strong> and select the service, unit price, and quantity</li>
+        <li>The customer is automatically notified by email with a service note</li>
+      </ol>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

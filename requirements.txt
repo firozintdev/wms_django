@@ -1,0 +1,17 @@
+# ─────────────────────────────────────────────────────────────
+# WMS — Warehouse Management System
+# Requirements File
+# Install with: pip install -r requirements.txt
+# ─────────────────────────────────────────────────────────────
+
+# Core framework
+django==5.0.6
+
+# Image handling (used for uploaded documents and media files)
+Pillow==12.1.1
+
+# PDF generation (invoice PDF export with 19-column billing report)
+reportlab==4.4.10
+
+# Barcode generation (pallet barcodes — WH-{account}-{random} format)
+python-barcode==0.16.1

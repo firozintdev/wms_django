@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Add Material{% endblock %}
+{% block page_title %}Add Material{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-archive-fill me-2" style="color:var(--primary)"></i>Add New Material</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/materials/">Materials</a></li>
+      <li class="breadcrumb-item active">New Material</li>
+    </ol></nav>
+  </div>
+</div>
+
+<form method="post" id="materialForm">
+{% csrf_token %}
+<div class="row g-3">
+
+  <!-- LEFT: Basic Info -->
+  <div class="col-lg-7">
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-info-circle-fill"></i> Basic Information</h5>
+      </div>
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label">Material Name *</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. BULK O.SM" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">SKU / Item Code</label>
+          <input type="text" name="sku" class="form-control" placeholder="e.g. RRSOB003">
+          <div class="form-text">Used in billing reports as ITEM CODE column.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Category *</label>
+          <select name="category_id" class="form-select" required>
+            <option value="">Select category...</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Description</label>
+          <textarea name="description" class="form-control" rows="2" placeholder="Optional description..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product Type Selector -->
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-box-seam-fill"></i> Product Type</h5>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="type-card" id="card-pallet" onclick="selectType('Pallet')"
+            style="display:flex;align-items:flex-start;gap:14px;padding:18px;border:2px solid #e2e8f0;border-radius:12px;cursor:pointer;transition:all .2s;background:#fff;">
+            <input type="radio" name="product_type" value="Pallet" id="type-pallet" style="display:none;" required>
+            <div style="width:44px;height:44px;background:#ebf4ff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#1a6bbf;flex-shrink:0;">
+              <i class="bi bi-boxes"></i>
+            </div>
+            <div>
+              <div style="font-weight:700;font-size:14px;margin-bottom:4px;">Pallet</div>
+              <div style="font-size:12px;color:#718096;">Individual tracking per pallet. Unique barcode generated for each pallet. Up to 6 custom tags.</div>
+            </div>
+          </label>
+        </div>
+        <div class="col-md-6">
+          <label class="type-card" id="card-space" onclick="selectType('Space')"
+            style="display:flex;align-items:flex-start;gap:14px;padding:18px;border:2px solid #e2e8f0;border-radius:12px;cursor:pointer;transition:all .2s;background:#fff;">
+            <input type="radio" name="product_type" value="Space" id="type-space" style="display:none;">
+            <div style="width:44px;height:44px;background:#e6f9f0;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#27ae60;flex-shrink:0;">
+              <i class="bi bi-grid-3x3-gap-fill"></i>
+            </div>
+            <div>
+              <div style="font-weight:700;font-size:14px;margin-bottom:4px;">Space (2PL)</div>
+              <div style="font-size:12px;color:#718096;">Customer-controlled floor space. Each unit = <strong>25 sqm</strong>. Enter required quantity.</div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Pallet Tags -->
+  <div class="col-lg-5">
+    <div class="wms-card" id="pallet-tags-card" style="display:none;">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-tags-fill"></i> Pallet Tag Labels</h5>
+        <span style="font-size:11px;color:#718096;background:#f0f2f5;padding:3px 8px;border-radius:6px;">6 Tags Max</span>
+      </div>
+      <p style="font-size:12.5px;color:#718096;margin-bottom:16px;">
+        Rename tags to match your tracking needs. <strong>Tag 1 is mandatory</strong> — the main identifier on every pallet.
+      </p>
+
+      {% for i in tag_numbers %}
+      <div class="mb-3">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <div style="width:26px;height:26px;border-radius:8px;background:{% if forloop.first %}#0f4c81{% else %}#e2e8f0{% endif %};
+            display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;
+            color:{% if forloop.first %}#fff{% else %}#718096{% endif %};">{{ i }}</div>
+          <label class="form-label mb-0" style="font-size:13px;">
+            Tag {{ i }} Label
+            {% if forloop.first %}<span style="color:#e53e3e;margin-left:4px;font-size:11px;">MANDATORY</span>{% endif %}
+          </label>
+        </div>
+        <input type="text" name="tag_{{ i }}_label" class="form-control"
+          placeholder="{% if forloop.first %}e.g. Lot Number, Batch No, PO Number{% else %}e.g. Expiry Date, Reference{% endif %}"
+          {% if forloop.first %}required{% endif %}>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="wms-card" id="space-info-card" style="display:none;">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-grid-3x3-gap-fill"></i> Space Configuration</h5>
+      </div>
+      <div style="background:#e6f9f0;border-radius:10px;padding:16px;text-align:center;">
+        <div style="font-size:32px;font-weight:800;color:#27ae60;">25 sqm</div>
+        <div style="font-size:13px;color:#48bb78;margin-top:4px;">Per space unit</div>
+      </div>
+      <p style="font-size:12.5px;color:#718096;margin-top:14px;">
+        When creating inbound requests, enter the number of space units required.
+        Total area is calculated automatically. Space is under <strong>customer control</strong> (2PL model).
+      </p>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="wms-card">
+      <button type="submit" class="btn-wms btn-wms-primary w-100 justify-content-center mb-2">
+        <i class="bi bi-check-lg"></i> Save Material
+      </button>
+      <a href="/materials/" class="btn-wms btn-wms-outline w-100 justify-content-center">
+        <i class="bi bi-arrow-left"></i> Cancel
+      </a>
+    </div>
+  </div>
+
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectType(type) {
+  // Unselect both cards
+  ['pallet','space'].forEach(t => {
+    document.getElementById('card-'+t).style.border = '2px solid #e2e8f0';
+    document.getElementById('card-'+t).style.background = '#fff';
+  });
+  // Select chosen
+  const color = type === 'Pallet' ? '#0f4c81' : '#27ae60';
+  const bg    = type === 'Pallet' ? '#f0f7ff' : '#f0fff8';
+  document.getElementById('card-'+type.toLowerCase()).style.border   = `2px solid ${color}`;
+  document.getElementById('card-'+type.toLowerCase()).style.background = bg;
+  document.getElementById('type-'+type.toLowerCase()).checked = true;
+
+  // Show/hide relevant panels
+  document.getElementById('pallet-tags-card').style.display = type==='Pallet' ? 'block' : 'none';
+  document.getElementById('space-info-card').style.display  = type==='Space'  ? 'block' : 'none';
+}
+</script>
+{% endblock %}

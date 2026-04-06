@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Add Sub-User{% endblock %}
+{% block page_title %}Add Sub-User{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-person-plus-fill me-2" style="color:var(--primary)"></i>Add Sub-User</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/accounts/sub-users/">Sub-Users</a></li>
+      <li class="breadcrumb-item active">New</li>
+    </ol></nav>
+  </div>
+</div>
+
+<div class="row justify-content-center">
+<div class="col-lg-7">
+
+<form method="post">
+{% csrf_token %}
+
+<div class="wms-card">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-person-fill"></i> User Information</h5>
+  </div>
+  <div class="row g-3">
+    <div class="col-12">
+      <label class="form-label">Full Name *</label>
+      <input type="text" name="name" class="form-control" placeholder="e.g. Sarah Ahmed" required>
+    </div>
+    <div class="col-12">
+      <label class="form-label">Email Address *</label>
+      <input type="email" name="email" class="form-control" placeholder="email@company.com" required>
+      <div class="form-text">This will be used as their login username.</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Password *</label>
+      <input type="password" name="password" class="form-control" minlength="8" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Confirm Password *</label>
+      <input type="password" name="password2" class="form-control" required>
+    </div>
+  </div>
+</div>
+
+<div class="wms-card">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-shield-check-fill"></i> Access Permissions</h5>
+  </div>
+  <p style="font-size:13px;color:#718096;margin-bottom:16px;">
+    Select what this sub-user is allowed to do within your account.
+  </p>
+
+  <div class="row g-3">
+    {% for perm_name, perm_label, perm_desc, perm_icon, perm_color in permissions %}
+    <div class="col-md-6">
+      <label style="display:flex;gap:14px;padding:16px;border:1.5px solid #e2e8f0;border-radius:12px;cursor:pointer;transition:all .2s;"
+             class="perm-card" data-perm="{{ perm_name }}">
+        <input type="checkbox" name="{{ perm_name }}" value="1"
+               style="display:none;" class="perm-cb" data-card="{{ perm_name }}">
+        <div style="width:40px;height:40px;border-radius:10px;background:{{ perm_color }}20;
+             display:flex;align-items:center;justify-content:center;font-size:18px;
+             color:{{ perm_color }};flex-shrink:0;">
+          <i class="bi {{ perm_icon }}"></i>
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:13.5px;margin-bottom:3px;">{{ perm_label }}</div>
+          <div style="font-size:12px;color:#718096;">{{ perm_desc }}</div>
+        </div>
+        <div style="margin-left:auto;">
+          <div class="toggle-dot" style="width:22px;height:22px;border-radius:50%;border:2px solid #e2e8f0;
+               display:flex;align-items:center;justify-content:center;font-size:12px;color:#e2e8f0;">
+            <i class="bi bi-check-lg"></i>
+          </div>
+        </div>
+      </label>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="wms-card" style="display:flex;gap:12px;justify-content:flex-end;">
+  <a href="/accounts/sub-users/" class="btn-wms btn-wms-outline">
+    <i class="bi bi-arrow-left"></i> Cancel
+  </a>
+  <button type="submit" class="btn-wms btn-wms-primary">
+    <i class="bi bi-person-check-fill"></i> Create Sub-User
+  </button>
+</div>
+
+</form>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.perm-card').forEach(card => {
+  card.addEventListener('click', function() {
+    const cb   = this.querySelector('.perm-cb');
+    const dot  = this.querySelector('.toggle-dot');
+    cb.checked = !cb.checked;
+
+    if (cb.checked) {
+      this.style.border      = '1.5px solid #0f4c81';
+      this.style.background  = '#f0f7ff';
+      dot.style.background   = '#0f4c81';
+      dot.style.borderColor  = '#0f4c81';
+      dot.style.color        = '#fff';
+    } else {
+      this.style.border      = '1.5px solid #e2e8f0';
+      this.style.background  = '#fff';
+      dot.style.background   = 'transparent';
+      dot.style.borderColor  = '#e2e8f0';
+      dot.style.color        = '#e2e8f0';
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ invoice.invoice_number }}{% endblock %}
+{% block page_title %}Invoice Detail{% endblock %}
+{% block content %}
+<style>
+@media print {
+  #sidebar, #topbar, .page-header .d-flex, .breadcrumb, nav { display:none !important; }
+  #main-content { margin:0 !important; padding:10px !important; }
+  .wms-card { border:1px solid #ccc !important; box-shadow:none !important; break-inside:avoid; }
+  .btn-wms { display:none !important; }
+  body { font-size:11px !important; }
+  .billing-table { font-size:9px !important; }
+  .billing-table th { font-size:8px !important; }
+}
+</style>
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-receipt-cutoff me-2" style="color:var(--primary)"></i>{{ invoice.invoice_number }}</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/billing/invoices/">Invoices</a></li><li class="breadcrumb-item active">{{ invoice.invoice_number }}</li></ol></nav>
+  </div>
+  <!-- Print and Download buttons -->
+  <div class="d-flex gap-2">
+    <button onclick="window.print()" class="btn-wms btn-wms-outline">
+      <i class="bi bi-printer"></i> Print
+    </button>
+    <a href="/billing/invoices/{{ invoice.id }}/pdf/" class="btn-wms btn-wms-primary">
+      <i class="bi bi-file-earmark-pdf-fill"></i> Download PDF
+    </a>
+
+    {% if user.is_staff %}
+    <a href="/billing/invoices/{{ invoice.id }}/delete/"
+      class="btn-wms btn-wms-danger"
+      onclick="return confirm('Delete {{ invoice.invoice_number }}? This cannot be undone.')">
+      <i class="bi bi-trash3"></i> Delete
+    </a>
+    {% endif %}
+    {% if user.is_staff and invoice.status == 'Issued' or invoice.status == 'Overdue' %}
+    <a href="/billing/invoices/{{ invoice.id }}/mark-paid/"
+      class="btn-wms btn-wms-success"
+      onclick="return confirm('Mark {{ invoice.invoice_number }} as Paid?')">
+      <i class="bi bi-check-circle-fill"></i> Mark as Paid
+    </a>
+    {% endif %}
+  </div>
+  
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="wms-card h-100">
+      <div class="wms-card-header"><h5><i class="bi bi-building"></i> Customer</h5></div>
+      <p class="mb-1"><strong>{{ invoice.account.company_name }}</strong></p>
+      <p class="mb-0 text-muted" style="font-size:13px;">{{ invoice.account.contact_email }}</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="wms-card h-100">
+      <div class="wms-card-header"><h5><i class="bi bi-calendar-range"></i> Period</h5></div>
+      <p class="mb-1"><strong>{{ invoice.period_start|date:"d M Y" }} – {{ invoice.period_end|date:"d M Y" }}</strong></p>
+      <p class="mb-1 text-muted" style="font-size:13px;">Issue: {{ invoice.issue_date|date:"d M Y" }} | Due: {{ invoice.due_date|date:"d M Y" }}</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="wms-card h-100">
+      <div class="wms-card-header"><h5><i class="bi bi-cash-coin"></i> Summary</h5></div>
+      <div class="d-flex justify-content-between mb-1"><span style="font-size:13px;">Subtotal</span><strong>{{ invoice.subtotal|floatformat:2 }}</strong></div>
+      <div class="d-flex justify-content-between mb-2"><span style="font-size:13px;">VAT ({{ invoice.vat_percentage }}%)</span><strong>{{ invoice.vat_amount|floatformat:2 }}</strong></div>
+      <hr style="margin:8px 0;">
+      <div class="d-flex justify-content-between"><span style="font-weight:700;">Total Due</span><strong style="font-size:17px;color:var(--primary);">{{ invoice.total|floatformat:2 }}</strong></div>
+      <div class="mt-2"><span class="badge-{{ invoice.status|lower }}">{{ invoice.status }}</span></div>
+    </div>
+  </div>
+</div>
+<div class="wms-card">
+  <div class="wms-card-header"><h5><i class="bi bi-table"></i> Billing Lines</h5></div>
+  <div style="overflow-x:auto;">
+    <table class="wms-table billing-table">
+      <thead>
+        <tr>
+          <th>DATE</th><th>DELIVERY</th><th>ITEM CODE</th><th>DESCRIPTION</th><th>LOT NO</th>
+          <th class="num">TTL PALLETS</th><th>DATE IN</th><th>DATE OUT</th><th class="num">#DAYS</th>
+          <th class="num">DAYS×PALLETS</th><th class="num">RATE</th><th class="num">TOTAL</th>
+          <th class="num">TTL VAT</th><th class="num">HND IN</th><th class="num">HND OUT</th>
+          <th class="num">TTL HND</th><th class="num">HND VAT</th><th class="num">TOTAL</th><th>REMARKS</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in invoice.lines.all %}
+        <tr>
+          <td>{{ line.line_date|date:"Y/m/d"|default:"–" }}</td>
+          <td>{{ line.delivery_no|default:"–" }}</td>
+          <td style="font-family:monospace;font-size:11px;">{{ line.item_code|default:"–" }}</td>
+          <td><strong>{{ line.description }}</strong></td>
+          <td style="font-family:monospace;font-size:11px;">{{ line.lot_no|default:"–" }}</td>
+          <td class="num">{{ line.total_pallets }}</td>
+          <td style="font-size:11px;">{{ line.date_in|date:"Y-m-d"|default:"–" }}</td>
+          <td style="font-size:11px;">{{ line.date_out|date:"Y-m-d"|default:"–" }}</td>
+          <td class="num">{{ line.num_days }}</td>
+          <td class="num">{{ line.total_days_pallets|floatformat:2 }}</td>
+          <td class="num">{{ line.rate|floatformat:4 }}</td>
+          <td class="num">{{ line.total_storage|floatformat:2 }}</td>
+          <td class="num">{{ line.total_vat|floatformat:2 }}</td>
+          <td class="num">{{ line.handling_in|floatformat:2 }}</td>
+          <td class="num">{{ line.handling_out|floatformat:2 }}</td>
+          <td class="num">{{ line.total_handling|floatformat:2 }}</td>
+          <td class="num">{{ line.handling_vat|floatformat:2 }}</td>
+          <td class="num"><strong>{{ line.line_total|floatformat:2 }}</strong></td>
+          <td style="font-size:11px;">{{ line.remarks }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="19" class="text-center text-muted py-4">No billing lines.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot>
+        <tr style="background:#f8fafc;font-weight:700;font-size:12px;">
+          <td colspan="11" style="text-align:right;padding:10px 14px;color:#718096;">TOTALS</td>
+          <td class="num" style="padding:10px 14px;">{{ invoice.subtotal|floatformat:2 }}</td>
+          <td class="num" style="padding:10px 14px;">{{ invoice.vat_amount|floatformat:2 }}</td>
+          <td colspan="4"></td>
+          <td class="num" style="padding:10px 14px;color:var(--primary);font-size:14px;">{{ invoice.total|floatformat:2 }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% endblock %}

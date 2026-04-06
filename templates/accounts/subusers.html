@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Sub-Users{% endblock %}
+{% block page_title %}Sub-User Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-people-fill me-2" style="color:var(--primary)"></i>Sub-Users</h1>
+    <p style="color:#718096;font-size:13px;margin:0;">Manage team access for {{ request.user.account.company_name }}</p>
+  </div>
+  <a href="/accounts/sub-users/create/" class="btn-wms btn-wms-primary">
+    <i class="bi bi-person-plus-fill"></i> Add Sub-User
+  </a>
+</div>
+
+<div class="wms-card">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-list-ul"></i> Team Members</h5>
+    <span style="font-size:12px;color:#718096;">{{ sub_users.count }} sub-user(s)</span>
+  </div>
+  <table class="wms-table">
+    <thead>
+      <tr>
+        <th>Name</th><th>Email</th>
+        <th>Products</th><th>Inbound</th><th>Dispatch</th><th>Billing</th>
+        <th>Last Login</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in sub_users %}
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:34px;height:34px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;">
+              {{ u.first_name|first|upper }}{{ u.last_name|first|upper }}
+            </div>
+            <strong>{{ u.get_full_name|default:u.username }}</strong>
+          </div>
+        </td>
+        <td style="font-size:13px;">{{ u.email }}</td>
+        <td>{% if u.can_manage_products %}<span class="badge-active">Yes</span>{% else %}<span class="badge-draft">No</span>{% endif %}</td>
+        <td>{% if u.can_create_inbound %}<span class="badge-active">Yes</span>{% else %}<span class="badge-draft">No</span>{% endif %}</td>
+        <td>{% if u.can_create_dispatch %}<span class="badge-active">Yes</span>{% else %}<span class="badge-draft">No</span>{% endif %}</td>
+        <td>{% if u.can_view_billing %}<span class="badge-active">Yes</span>{% else %}<span class="badge-draft">No</span>{% endif %}</td>
+        <td style="font-size:12px;">{{ u.last_login|date:"d M Y"|default:"Never" }}</td>
+        <td>
+          <a href="/accounts/sub-users/{{ u.id }}/delete/"
+             class="btn-wms btn-wms-danger btn-wms-sm"
+             onclick="return confirm('Remove {{ u.get_full_name }}?');">
+            <i class="bi bi-trash3"></i>
+          </a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8">
+        <div class="empty-state">
+          <i class="bi bi-people"></i>
+          <h6>No sub-users yet</h6>
+          <p>Add team members to give them access to your account.</p>
+        </div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

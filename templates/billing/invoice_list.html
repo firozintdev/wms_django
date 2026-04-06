@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Invoices{% endblock %}
+{% block page_title %}Invoices{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-receipt-cutoff me-2" style="color:var(--primary)"></i>Invoices</h1>
+  {% if user.is_staff %}<a href="/billing/invoices/generate/" class="btn-wms btn-wms-primary"><i class="bi bi-plus-lg"></i> Generate Invoice</a>{% endif %}
+</div>
+<div class="wms-card">
+  <div class="wms-card-header"><h5><i class="bi bi-list-ul"></i> All Invoices</h5></div>
+  <table class="wms-table">
+    <thead><tr><th>Invoice No.</th><th>Account</th><th>Period</th><th>Issue Date</th><th>Subtotal</th><th>VAT</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for inv in invoices %}
+      <tr>
+        <td><strong>{{ inv.invoice_number }}</strong></td>
+        <td>{{ inv.account.company_name }}</td>
+        <td style="font-size:12px;">{{ inv.period_start|date:"d M Y" }} – {{ inv.period_end|date:"d M Y" }}</td>
+        <td style="font-size:12px;">{{ inv.issue_date|date:"d M Y" }}</td>
+        <td>{{ inv.subtotal|floatformat:2 }}</td>
+        <td>{{ inv.vat_amount|floatformat:2 }}</td>
+        <td><strong style="color:var(--primary);">{{ inv.total|floatformat:2 }}</strong></td>
+        <td><span class="badge-{{ inv.status|lower }}">{{ inv.status }}</span></td>
+        <td style="white-space:nowrap;">
+          <a href="/billing/invoices/{{ inv.id }}/" class="btn-wms btn-wms-outline btn-wms-sm">
+            <i class="bi bi-eye"></i> View
+          </a>
+          <a href="/billing/invoices/{{ inv.id }}/pdf/" class="btn-wms btn-wms-primary btn-wms-sm ms-1">
+            <i class="bi bi-file-earmark-pdf-fill"></i> PDF
+          </a>
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="9"><div class="empty-state"><i class="bi bi-receipt"></i><h6>No invoices yet</h6><p>Invoices are generated at the end of each month.</p></div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

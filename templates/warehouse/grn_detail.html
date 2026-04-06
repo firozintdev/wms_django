@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}{{ grn.grn_number }}
+<!-- Service Charges Section -->
+<div class="wms-card mt-3">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-tools"></i> Extra Service Charges</h5>
+    {% if request.user.is_wh_staff or request.user.is_staff %}
+    <a href="/warehouse/grns/{{ grn.id }}/add-charge/"
+       class="btn-wms btn-wms-primary btn-wms-sm">
+      <i class="bi bi-plus-lg"></i> Add Charge
+    </a>
+    {% endif %}
+  </div>
+  {% with charges=charges %}
+  {% if charges %}
+  <table class="wms-table">
+    <thead>
+      <tr><th>Service</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Added By</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      {% for charge in charges %}
+      <tr>
+        <td><strong>{{ charge.extra_service.name }}</strong></td>
+        <td>{{ charge.qty }}</td>
+        <td>{{ charge.unit_price|floatformat:4 }}</td>
+        <td><strong style="color:var(--primary);">{{ charge.total|floatformat:2 }}</strong></td>
+        <td style="font-size:12px;">{{ charge.added_by }}</td>
+        <td style="font-size:12px;color:#718096;">{{ charge.notes|default:"–" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state" style="padding:24px;">
+    <i class="bi bi-tools" style="font-size:32px;"></i>
+    <h6 style="font-size:14px;">No extra charges yet</h6>
+    {% if request.user.is_wh_staff or request.user.is_staff %}
+    <p>Add container offload, labor charges, or other services.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% endwith %}
+</div>
+
+{% endblock %}
+{% block page_title %}GRN Detail
+<!-- Service Charges Section -->
+<div class="wms-card mt-3">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-tools"></i> Extra Service Charges</h5>
+    {% if request.user.is_wh_staff or request.user.is_staff %}
+    <a href="/warehouse/grns/{{ grn.id }}/add-charge/"
+       class="btn-wms btn-wms-primary btn-wms-sm">
+      <i class="bi bi-plus-lg"></i> Add Charge
+    </a>
+    {% endif %}
+  </div>
+  {% with charges=charges %}
+  {% if charges %}
+  <table class="wms-table">
+    <thead>
+      <tr><th>Service</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Added By</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      {% for charge in charges %}
+      <tr>
+        <td><strong>{{ charge.extra_service.name }}</strong></td>
+        <td>{{ charge.qty }}</td>
+        <td>{{ charge.unit_price|floatformat:4 }}</td>
+        <td><strong style="color:var(--primary);">{{ charge.total|floatformat:2 }}</strong></td>
+        <td style="font-size:12px;">{{ charge.added_by }}</td>
+        <td style="font-size:12px;color:#718096;">{{ charge.notes|default:"–" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state" style="padding:24px;">
+    <i class="bi bi-tools" style="font-size:32px;"></i>
+    <h6 style="font-size:14px;">No extra charges yet</h6>
+    {% if request.user.is_wh_staff or request.user.is_staff %}
+    <p>Add container offload, labor charges, or other services.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% endwith %}
+</div>
+
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-clipboard2-check-fill me-2" style="color:var(--primary)"></i>{{ grn.grn_number }}</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/warehouse/grns/">GRNs</a></li>
+      <li class="breadcrumb-item active">{{ grn.grn_number }}</li>
+    </ol></nav>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/warehouse/grns/{{ grn.id }}/barcodes/" class="btn-wms btn-wms-primary">
+      <i class="bi bi-upc-scan"></i> Print Barcodes
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-truck-front-fill"></i> Delivery Info</h5></div>
+      <table style="width:100%;font-size:13.5px;">
+        <tr><td style="color:#718096;padding:5px 0;width:40%;">GRN Number</td><td><strong>{{ grn.grn_number }}</strong></td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Gate Pass</td><td><strong>{{ grn.gate_pass_number }}</strong></td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Account</td><td>{{ grn.account.company_name }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Driver</td><td>{{ grn.driver_name }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Vehicle Plate</td><td style="font-family:monospace;">{{ grn.vehicle_plate }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Seal No.</td><td>{{ grn.seal_number|default:"–" }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Received At</td><td>{{ grn.received_at|date:"d M Y H:i" }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Status</td><td><span class="badge-{{ grn.status|lower }}">{{ grn.status }}</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-bar-chart-fill"></i> Summary</h5></div>
+      {% for item in grn.items.all %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f2f5;">
+        <div>
+          <strong>{{ item.material.name }}</strong>
+          <div style="font-size:11px;color:#a0aec0;">{{ item.material.sku }}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:18px;font-weight:800;color:var(--primary);">{{ item.received_qty }}</div>
+          <div style="font-size:11px;color:#718096;">received</div>
+        </div>
+        <span class="badge-{{ item.condition|lower }}">{{ item.condition }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Pallet List with Barcodes -->
+<div class="wms-card">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-upc-scan"></i> Generated Pallets & Barcodes</h5>
+    <span style="font-size:12px;background:#ebf4ff;color:#1a6bbf;padding:4px 12px;border-radius:20px;font-weight:700;">
+      {{ total_pallets }} Pallets
+    </span>
+  </div>
+  <table class="wms-table">
+    <thead>
+      <tr><th>#</th><th>Barcode</th><th>Material</th><th>Bin Location</th><th>Status</th><th>Update Bin</th></tr>
+    </thead>
+    <tbody>
+      {% for item in grn.items.all %}
+        {% for pallet in item.pallets.all %}
+        <tr>
+          <td style="color:#a0aec0;font-size:12px;">{{ forloop.parentloop.counter }}.{{ forloop.counter }}</td>
+          <td>
+            <div class="barcode-cell">
+              <i class="bi bi-upc-scan me-2" style="color:#1a6bbf;"></i>
+              <strong>{{ pallet.barcode }}</strong>
+            </div>
+          </td>
+          <td>{{ pallet.material.name }}</td>
+          <td>
+            {% if pallet.bin_location %}
+            <span style="background:#ebf4ff;color:#1a6bbf;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:700;">
+              {{ pallet.bin_location }}
+            </span>
+            {% else %}
+            <span style="color:#e67e22;font-size:12px;"><i class="bi bi-exclamation-circle me-1"></i>Not assigned</span>
+            {% endif %}
+          </td>
+          <td><span class="badge-{{ pallet.status|lower|cut:' ' }}">{{ pallet.status }}</span></td>
+          <td>
+            <form method="post" action="/warehouse/pallets/{{ pallet.id }}/bin/" style="display:flex;gap:6px;">
+              {% csrf_token %}
+              <input type="text" name="bin_location" class="form-control form-control-sm"
+                value="{{ pallet.bin_location }}" placeholder="e.g. A1-01" style="width:100px;">
+              <button type="submit" class="btn-wms btn-wms-success btn-wms-sm">
+                <i class="bi bi-check-lg"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Service Charges Section -->
+<div class="wms-card mt-3">
+  <div class="wms-card-header">
+    <h5><i class="bi bi-tools"></i> Extra Service Charges</h5>
+    {% if request.user.is_wh_staff or request.user.is_staff %}
+    <a href="/warehouse/grns/{{ grn.id }}/add-charge/"
+       class="btn-wms btn-wms-primary btn-wms-sm">
+      <i class="bi bi-plus-lg"></i> Add Charge
+    </a>
+    {% endif %}
+  </div>
+  {% with charges=charges %}
+  {% if charges %}
+  <table class="wms-table">
+    <thead>
+      <tr><th>Service</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Added By</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      {% for charge in charges %}
+      <tr>
+        <td><strong>{{ charge.extra_service.name }}</strong></td>
+        <td>{{ charge.qty }}</td>
+        <td>{{ charge.unit_price|floatformat:4 }}</td>
+        <td><strong style="color:var(--primary);">{{ charge.total|floatformat:2 }}</strong></td>
+        <td style="font-size:12px;">{{ charge.added_by }}</td>
+        <td style="font-size:12px;color:#718096;">{{ charge.notes|default:"–" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state" style="padding:24px;">
+    <i class="bi bi-tools" style="font-size:32px;"></i>
+    <h6 style="font-size:14px;">No extra charges yet</h6>
+    {% if request.user.is_wh_staff or request.user.is_staff %}
+    <p>Add container offload, labor charges, or other services.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% endwith %}
+</div>
+
+{% endblock %}

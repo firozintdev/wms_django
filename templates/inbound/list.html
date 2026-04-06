@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Inbound Requests{% endblock %}
+{% block page_title %}Inbound Requests{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-arrow-down-circle-fill me-2" style="color:var(--primary)"></i>Inbound Requests</h1>
+  <a href="/inbound/create/" class="btn-wms btn-wms-primary"><i class="bi bi-plus-lg"></i> New Request</a>
+</div>
+<div class="wms-card">
+  <div class="wms-card-header"><h5><i class="bi bi-list-ul"></i> All Inbound Requests</h5></div>
+  <table class="wms-table">
+    <thead><tr><th>Reference</th><th>Account</th><th>Expected Arrival</th><th>Items</th><th>Auto Approved</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for inb in inbound_requests %}
+      <tr>
+        <td><strong>{{ inb.reference }}</strong></td>
+        <td>{{ inb.account.company_name }}</td>
+        <td>{{ inb.expected_arrival_date|date:"d M Y" }}</td>
+        <td>{{ inb.items.count }} item(s)</td>
+        <td>{% if inb.auto_approved %}<span class="badge-active">Yes</span>{% else %}<span class="badge-draft">No</span>{% endif %}</td>
+        <td><span class="badge-{{ inb.status|lower }}">{{ inb.status }}</span></td>
+        <td>
+          <a href="/inbound/{{ inb.id }}/" class="btn-wms btn-wms-outline btn-wms-sm"><i class="bi bi-eye"></i> View</a>
+          {% if inb.status == "Approved" and not inb.grn %}<a href="/warehouse/grns/create/{{ inb.id }}/" class="btn-wms btn-wms-primary btn-wms-sm ms-1"><i class="bi bi-clipboard2-plus"></i> GRN</a>{% endif %}
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="7"><div class="empty-state"><i class="bi bi-inbox"></i><h6>No inbound requests</h6></div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

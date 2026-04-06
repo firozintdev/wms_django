@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<style>
+  .register-page { min-height:100vh; background:linear-gradient(135deg,#0d1b2a,#0f4c81); display:flex; align-items:center; justify-content:center; padding:30px 16px; }
+  .register-card { background:#fff; border-radius:20px; padding:40px 44px; width:100%; max-width:620px; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  .section-label { font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:#0f4c81; border-bottom:2px solid #ebf4ff; padding-bottom:6px; margin:24px 0 16px; }
+  .btn-submit { width:100%; padding:12px; background:#0f4c81; color:#fff; border:none; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; margin-top:10px; }
+  .btn-submit:hover { background:#1a6bbf; }
+</style>
+<div class="register-page">
+  <div class="register-card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+      <div style="width:44px;height:44px;background:#f0a500;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;font-weight:800;">W</div>
+      <div><h2 style="margin:0;font-size:22px;font-weight:800;color:#0d1b2a;">Create Account</h2><p style="margin:0;font-size:13px;color:#718096;">Register your company to access WMS</p></div>
+    </div>
+    {% if messages %}{% for msg in messages %}<div class="alert alert-danger mb-3"><i class="bi bi-exclamation-circle me-2"></i>{{ msg }}</div>{% endfor %}{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="section-label"><i class="bi bi-building me-1"></i> Company Information</div>
+      <div class="row g-3">
+        <div class="col-md-8"><label class="form-label">Company Name *</label><input type="text" name="company_name" class="form-control" value="{{ data.company_name|default:'' }}" required></div>
+        <div class="col-md-4"><label class="form-label">Account Type *</label><select name="account_type" class="form-select" required><option value="">Select...</option>{% for val,label in account_types %}<option value="{{ val }}" {% if data.account_type == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label">Trade License *</label><input type="text" name="trade_license" class="form-control" value="{{ data.trade_license|default:'' }}" required></div>
+        <div class="col-md-6"><label class="form-label">Tax Number</label><input type="text" name="tax_number" class="form-control" value="{{ data.tax_number|default:'' }}"></div>
+        <div class="col-12"><label class="form-label">Address *</label><textarea name="address" class="form-control" rows="2" required>{{ data.address|default:'' }}</textarea></div>
+      </div>
+      <div class="section-label"><i class="bi bi-person me-1"></i> Contact Information</div>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Contact Person *</label><input type="text" name="contact_person" class="form-control" value="{{ data.contact_person|default:'' }}" required></div>
+        <div class="col-md-6"><label class="form-label">Phone *</label><input type="text" name="contact_phone" class="form-control" value="{{ data.contact_phone|default:'' }}" required></div>
+        <div class="col-12"><label class="form-label">Email Address *</label><input type="email" name="contact_email" class="form-control" value="{{ data.contact_email|default:'' }}" required><div class="form-text">This will be your login username.</div></div>
+      </div>
+      <div class="section-label"><i class="bi bi-lock me-1"></i> Set Password</div>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Password *</label><input type="password" name="password" class="form-control" minlength="8" required></div>
+        <div class="col-md-6"><label class="form-label">Confirm Password *</label><input type="password" name="password2" class="form-control" required></div>
+      </div>
+      <button type="submit" class="btn-submit"><i class="bi bi-send me-2"></i>Submit Registration</button>
+      <p style="text-align:center;margin-top:16px;font-size:13px;color:#718096;">Already registered? <a href="/accounts/login/" style="color:#0f4c81;font-weight:600;">Sign In</a></p>
+    </form>
+  </div>
+</div>
+{% endblock %}

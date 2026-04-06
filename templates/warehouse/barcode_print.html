@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Barcodes – {{ grn.grn_number }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Barcode+128+Text&display=swap" rel="stylesheet">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: Arial, sans-serif; background:#f4f6f9; }
+
+    /* Print / Back buttons */
+    .no-print {
+      position:fixed; top:16px; right:16px;
+      display:flex; gap:8px; z-index:99;
+    }
+    .btn-back {
+      background:#fff; border:1.5px solid #0f4c81;
+      color:#0f4c81; padding:8px 16px;
+      border-radius:8px; font-size:13px;
+      font-weight:700; text-decoration:none;
+    }
+    .btn-print {
+      background:#0f4c81; color:#fff;
+      border:none; padding:8px 16px;
+      border-radius:8px; font-size:13px;
+      font-weight:700; cursor:pointer;
+    }
+
+    /* Page header */
+    .page-header {
+      background:#0f4c81; color:#fff;
+      padding:18px 24px;
+      display:flex; align-items:center;
+      justify-content:space-between;
+    }
+    .page-header h1 { font-size:18px; font-weight:800; }
+    .page-header p  { font-size:12px; color:rgba(255,255,255,.7); margin-top:3px; }
+
+    /* Empty state */
+    .empty-state {
+      text-align:center; padding:80px 20px;
+      color:#718096;
+    }
+    .empty-state h2 { font-size:18px; margin-bottom:8px; }
+
+    /* Grid */
+    .barcode-grid {
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:12px;
+      padding:20px;
+    }
+
+    /* Each barcode card */
+    .barcode-card {
+      background:#fff;
+      border:1px solid #e2e8f0;
+      border-radius:10px;
+      padding:16px 14px;
+      text-align:center;
+      page-break-inside: avoid;
+    }
+
+    /* Pallet number */
+    .pallet-no {
+      font-size:10px; font-weight:700;
+      color:#a0aec0; margin-bottom:6px;
+      text-transform:uppercase; letter-spacing:.5px;
+    }
+
+    /* Material name */
+    .material-name {
+      font-size:12px; font-weight:700;
+      color:#0f4c81; margin-bottom:8px;
+    }
+
+    /* Barcode using Libre Barcode font */
+    .barcode-font {
+      font-family: 'Libre Barcode 128 Text', 'Courier New', monospace;
+      font-size: 42px;
+      line-height: 1;
+      color:#000;
+      letter-spacing: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      margin: 6px 0;
+    }
+
+    /* Barcode text below bars */
+    .barcode-text {
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      color:#2d3748;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+      word-break: break-all;
+    }
+
+    /* Tag values */
+    .tag-list {
+      border-top: 1px dashed #e2e8f0;
+      padding-top: 8px;
+      margin-top: 4px;
+      text-align: left;
+    }
+    .tag-row {
+      display:flex; justify-content:space-between;
+      font-size:10px; padding:2px 0;
+      border-bottom: 1px solid #f7f7f7;
+    }
+    .tag-label { color:#718096; }
+    .tag-value { font-weight:700; color:#2d3748; }
+
+    /* Bin location badge */
+    .bin-badge {
+      display:inline-block;
+      background:#ebf4ff; color:#0f4c81;
+      border-radius:5px; padding:2px 8px;
+      font-size:10px; font-weight:700;
+      margin-top:6px;
+    }
+    .bin-empty {
+      display:inline-block;
+      border:1px dashed #cbd5e0; color:#a0aec0;
+      border-radius:5px; padding:2px 8px;
+      font-size:10px; margin-top:6px;
+    }
+
+    /* Account name */
+    .account-name {
+      font-size:10px; color:#a0aec0; margin-top:6px;
+    }
+
+    @media print {
+      .no-print { display:none !important; }
+      .page-header { background:#0f4c81 !important; -webkit-print-color-adjust:exact; }
+      body { background:#fff; }
+      .barcode-grid { padding:10px; gap:8px; }
+      .barcode-card { border:1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Buttons (hidden on print) -->
+<div class="no-print">
+  <a href="/warehouse/grns/{{ grn.id }}/" class="btn-back">← Back to GRN</a>
+  <button onclick="window.print()" class="btn-print">🖨 Print Barcodes</button>
+</div>
+
+<!-- Header -->
+<div class="page-header">
+  <div>
+    <h1>Barcode Sheet — {{ grn.grn_number }}</h1>
+    <p>
+      {{ grn.account.company_name }} &nbsp;·&nbsp;
+      Gate Pass: {{ grn.gate_pass_number }} &nbsp;·&nbsp;
+      Received: {{ grn.received_at|date:"d M Y H:i" }} &nbsp;·&nbsp;
+      Total: {{ pallets.count }} pallet(s)
+    </p>
+  </div>
+</div>
+
+{% if pallets %}
+<div class="barcode-grid">
+  {% for pallet in pallets %}
+  <div class="barcode-card">
+
+    <!-- Pallet number -->
+    <div class="pallet-no">Pallet {{ forloop.counter }} of {{ pallets.count }}</div>
+
+    <!-- Material -->
+    <div class="material-name">{{ pallet.material.name }}</div>
+
+    <!-- Barcode visual using Libre Barcode 128 font -->
+    <div class="barcode-font">{{ pallet.barcode }}</div>
+
+    <!-- Barcode number below -->
+    <div class="barcode-text">{{ pallet.barcode }}</div>
+
+    <!-- Tag values (Lot No, PO No, etc.) -->
+    {% if pallet.tag_values.exists %}
+    <div class="tag-list">
+      {% for tv in pallet.tag_values.select_related %}
+      <div class="tag-row">
+        <span class="tag-label">{{ tv.tag_definition.label }}:</span>
+        <span class="tag-value">{{ tv.value }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Bin location -->
+    {% if pallet.bin_location %}
+    <div class="bin-badge">📍 {{ pallet.bin_location }}</div>
+    {% else %}
+    <div class="bin-empty">Bin: Not assigned</div>
+    {% endif %}
+
+    <!-- Account -->
+    <div class="account-name">{{ pallet.account.company_name }}</div>
+
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="empty-state">
+  <h2>No pallets found</h2>
+  <p>This GRN has no pallet records. Make sure the GRN contains Pallet-type materials.</p>
+</div>
+{% endif %}
+
+</body>
+</html>

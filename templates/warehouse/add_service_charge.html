@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Add Service Charge{% endblock %}
+{% block page_title %}Add Service Charge{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-plus-circle-fill me-2" style="color:var(--primary)"></i>Add Extra Service Charge</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/warehouse/grns/">GRNs</a></li>
+      <li class="breadcrumb-item"><a href="/warehouse/grns/{{ grn.id }}/">{{ grn.grn_number }}</a></li>
+      <li class="breadcrumb-item active">Add Charge</li>
+    </ol></nav>
+  </div>
+</div>
+
+<!-- GRN info strip -->
+<div class="wms-card mb-3" style="border-left:4px solid #f0a500;">
+  <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;font-size:13.5px;">
+    <div><span style="color:#718096;">GRN:</span> <strong>{{ grn.grn_number }}</strong></div>
+    <div><span style="color:#718096;">Account:</span> <strong>{{ grn.account.company_name }}</strong></div>
+    <div><span style="color:#718096;">Received:</span> <strong>{{ grn.received_at|date:"d M Y" }}</strong></div>
+  </div>
+</div>
+
+<div class="row g-3 justify-content-center">
+  <div class="col-lg-7">
+    <form method="post">
+    {% csrf_token %}
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-tools"></i> Select Service</h5>
+      </div>
+
+      <div class="row g-3">
+        <!-- Service selector -->
+        <div class="col-12">
+          <label class="form-label">Extra Service *</label>
+          <select name="extra_service_id" class="form-select" id="serviceSelect"
+            onchange="fillPrice(this)" required>
+            <option value="">Choose a service...</option>
+            {% for svc in extra_services %}
+            <option value="{{ svc.id }}" data-code="{{ svc.code }}"
+              data-price="{{ service_prices|default_if_none:'{}' }}">
+              {{ svc.name }}
+            </option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Services are defined in the admin panel. Prices come from the customer's pricing agreement.</div>
+        </div>
+
+        <!-- Agreed price reference -->
+        {% if service_prices %}
+        <div class="col-12">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;">
+            <div style="font-size:11px;font-weight:700;color:#718096;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">
+              Agreed Prices for {{ grn.account.company_name }}
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              {% for code, price in service_prices.items %}
+              <span style="background:#ebf4ff;color:#1a6bbf;padding:3px 10px;border-radius:6px;font-size:12px;">
+                {{ code }}: <strong>{{ price }}</strong>
+              </span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="col-md-6">
+          <label class="form-label">Unit Price *</label>
+          <input type="number" name="unit_price" id="unitPrice"
+            class="form-control" step="0.01" min="0" placeholder="0.00"
+            required oninput="calcTotal()">
+          <div class="form-text">Per unit / per occurrence / per hour — as agreed.</div>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Quantity *</label>
+          <input type="number" name="qty" id="qty"
+            class="form-control" min="1" value="1"
+            oninput="calcTotal()">
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Total</label>
+          <div id="totalDisplay"
+            style="height:44px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:9px;
+                   display:flex;align-items:center;justify-content:center;
+                   font-size:18px;font-weight:800;color:var(--primary);">
+            0.00
+          </div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Notes</label>
+          <textarea name="notes" class="form-control" rows="2"
+            placeholder="e.g. Container offload for 3 containers — Gate Pass GP-001"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert: email auto-sent -->
+    <div class="alert alert-info" style="font-size:13px;">
+      <i class="bi bi-envelope-fill me-2"></i>
+      A <strong>service note</strong> will be automatically emailed to
+      <strong>{{ grn.account.company_name }}</strong> after saving.
+      This charge will also appear in their next monthly invoice.
+    </div>
+
+    <div class="wms-card">
+      <button type="submit" class="btn-wms btn-wms-primary w-100 justify-content-center mb-2">
+        <i class="bi bi-plus-circle-fill"></i> Add Charge & Notify Customer
+      </button>
+      <a href="/warehouse/grns/{{ grn.id }}/"
+         class="btn-wms btn-wms-outline w-100 justify-content-center">
+        <i class="bi bi-arrow-left"></i> Cancel
+      </a>
+    </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function calcTotal() {
+  const price = parseFloat(document.getElementById('unitPrice').value) || 0;
+  const qty   = parseInt(document.getElementById('qty').value)         || 0;
+  document.getElementById('totalDisplay').textContent = (price * qty).toFixed(2);
+}
+</script>
+{% endblock %}

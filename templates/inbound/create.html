@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}New Inbound Request{% endblock %}
+{% block page_title %}New Inbound Request{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-arrow-down-circle-fill me-2" style="color:var(--primary)"></i>New Inbound Request</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/inbound/">Inbound Requests</a></li>
+      <li class="breadcrumb-item active">New Request</li>
+    </ol></nav>
+  </div>
+</div>
+
+<form method="post">
+{% csrf_token %}
+<div class="row g-3">
+  <div class="col-lg-8">
+
+    <!-- Request Info -->
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-info-circle-fill"></i> Request Details</h5>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Expected Arrival Date *</label>
+          <input type="date" name="expected_arrival_date" class="form-control" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Notes</label>
+          <textarea name="notes" class="form-control" rows="2" placeholder="Any special instructions..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Material Items -->
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-list-check"></i> Materials to Receive</h5>
+        <button type="button" class="btn-wms btn-wms-outline btn-wms-sm" onclick="addRow()">
+          <i class="bi bi-plus-lg"></i> Add Row
+        </button>
+      </div>
+
+      <table class="wms-table" id="itemsTable">
+        <thead>
+          <tr>
+            <th style="width:50%">Material</th>
+            <th>Type</th>
+            <th>Expected Qty</th>
+            <th style="width:40px;"></th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody">
+          <tr id="row-1">
+            <td>
+              <select name="material_id" class="form-select form-select-sm" onchange="updateType(this,1)" required>
+                <option value="">Select material...</option>
+                {% for mat in materials %}
+                <option value="{{ mat.id }}" data-type="{{ mat.product_type }}">{{ mat.name }} ({{ mat.sku }})</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td><span id="type-badge-1" style="font-size:12px;color:#a0aec0;">–</span></td>
+            <td><input type="number" name="expected_qty" class="form-control form-control-sm" min="1" value="1" required style="width:90px;"></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: Summary -->
+  <div class="col-lg-4">
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-send-fill"></i> Submit Request</h5>
+      </div>
+      {% if user.account.auto_inbound_approval %}
+      <div class="alert alert-success mb-3" style="font-size:13px;">
+        <i class="bi bi-lightning-charge-fill me-2"></i>
+        <strong>Auto-Approval Enabled</strong><br>This request will be approved automatically.
+      </div>
+      {% else %}
+      <div class="alert alert-info mb-3" style="font-size:13px;">
+        <i class="bi bi-clock me-2"></i>
+        Request will be reviewed by the warehouse team before approval.
+      </div>
+      {% endif %}
+      <button type="submit" class="btn-wms btn-wms-primary w-100 justify-content-center mb-2">
+        <i class="bi bi-send"></i> Submit Request
+      </button>
+      <a href="/inbound/" class="btn-wms btn-wms-outline w-100 justify-content-center">
+        <i class="bi bi-arrow-left"></i> Cancel
+      </a>
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let rowCount = 1;
+const materialsData = {
+  {% for mat in materials %}
+  "{{ mat.id }}": "{{ mat.product_type }}",
+  {% endfor %}
+};
+
+function updateType(select, rowId) {
+  const type  = materialsData[select.value] || '–';
+  const badge = document.getElementById('type-badge-' + rowId);
+  if (!badge) return;
+  if (type === 'Pallet') badge.innerHTML = '<span class="badge-pallet">Pallet</span>';
+  else if (type === 'Space') badge.innerHTML = '<span class="badge-space">Space</span>';
+  else badge.innerHTML = '<span style="color:#a0aec0;">–</span>';
+}
+
+function addRow() {
+  rowCount++;
+  const tbody = document.getElementById('itemsBody');
+  const row   = document.createElement('tr');
+  row.id = 'row-' + rowCount;
+  row.innerHTML = `
+    <td>
+      <select name="material_id" class="form-select form-select-sm" onchange="updateType(this,${rowCount})">
+        <option value="">Select material...</option>
+        {% for mat in materials %}
+        <option value="{{ mat.id }}" data-type="{{ mat.product_type }}">{{ mat.name }} ({{ mat.sku }})</option>
+        {% endfor %}
+      </select>
+    </td>
+    <td><span id="type-badge-${rowCount}" style="font-size:12px;color:#a0aec0;">–</span></td>
+    <td><input type="number" name="expected_qty" class="form-control form-control-sm" min="1" value="1" style="width:90px;"></td>
+    <td>
+      <button type="button" onclick="document.getElementById('row-${rowCount}').remove()"
+        style="background:none;border:none;color:#e53e3e;cursor:pointer;font-size:16px;">
+        <i class="bi bi-trash3"></i>
+      </button>
+    </td>`;
+  tbody.appendChild(row);
+}
+</script>
+{% endblock %}

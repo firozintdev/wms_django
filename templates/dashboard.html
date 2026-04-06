@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Good day, {{ user.first_name|default:user.username }} 👋</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item active">Dashboard</li></ol></nav>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-2 col-sm-6">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="bi bi-building"></i></div>
+      <div><div class="stat-value">{{ stats.accounts }}</div><div class="stat-label">Active Accounts</div></div>
+    </div>
+  </div>
+  <div class="col-md-2 col-sm-6">
+    <div class="stat-card">
+      <div class="stat-icon orange"><i class="bi bi-hourglass-split"></i></div>
+      <div><div class="stat-value">{{ stats.pending_approvals }}</div><div class="stat-label">Pending Approvals</div></div>
+    </div>
+  </div>
+  <div class="col-md-2 col-sm-6">
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="bi bi-boxes"></i></div>
+      <div><div class="stat-value">{{ stats.pallets_in_stock }}</div><div class="stat-label">Pallets In Stock</div></div>
+    </div>
+  </div>
+  <div class="col-md-2 col-sm-6">
+    <div class="stat-card">
+      <div class="stat-icon teal"><i class="bi bi-arrow-down-circle"></i></div>
+      <div><div class="stat-value">{{ stats.pending_inbound }}</div><div class="stat-label">Pending Inbound</div></div>
+    </div>
+  </div>
+  <div class="col-md-2 col-sm-6">
+    <div class="stat-card">
+      <div class="stat-icon purple"><i class="bi bi-arrow-up-circle"></i></div>
+      <div><div class="stat-value">{{ stats.pending_dispatch }}</div><div class="stat-label">Pending Dispatch</div></div>
+    </div>
+  </div>
+  <div class="col-md-2 col-sm-6">
+    <div class="stat-card">
+      <div class="stat-icon red"><i class="bi bi-receipt"></i></div>
+      <div><div class="stat-value">{{ stats.unpaid_invoices }}</div><div class="stat-label">Unpaid Invoices</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Pallet Status Chart -->
+  <div class="col-lg-4">
+    <div class="wms-card h-100">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-pie-chart-fill"></i> Pallet Status</h5>
+      </div>
+      <div style="position:relative;height:200px;display:flex;align-items:center;justify-content:center;">
+        <canvas id="palletChart"></canvas>
+        {% if stats.pallets_in_stock == 0 and stats.pallets_dispatched == 0 %}
+        <div style="position:absolute;text-align:center;color:#a0aec0;">
+          <i class="bi bi-pie-chart" style="font-size:36px;"></i>
+          <p style="font-size:12px;margin-top:8px;">No pallet data yet</p>
+        </div>
+        {% endif %}
+      </div>
+      <div style="display:flex;justify-content:center;gap:16px;margin-top:10px;font-size:12px;">
+        <span><span style="display:inline-block;width:10px;height:10px;background:#27ae60;border-radius:50%;margin-right:4px;"></span>In Stock ({{ stats.pallets_in_stock }})</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#805ad5;border-radius:50%;margin-right:4px;"></span>Dispatched ({{ stats.pallets_dispatched }})</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#f0a500;border-radius:50%;margin-right:4px;"></span>Reserved ({{ stats.pallets_reserved }})</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Invoice Summary Chart -->
+  <div class="col-lg-8">
+    <div class="wms-card h-100">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-bar-chart-fill"></i> Monthly Invoice Totals (Last 6 Months)</h5>
+      </div>
+      <div style="position:relative;height:200px;">
+        <canvas id="invoiceChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Recent GRNs -->
+  <div class="col-lg-6">
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-clipboard2-check-fill"></i> Recent GRNs</h5>
+        <a href="/warehouse/grns/" class="btn-wms btn-wms-outline btn-wms-sm">View All</a>
+      </div>
+      {% if recent_grns %}
+      <table class="wms-table">
+        <thead><tr><th>GRN No.</th><th>Account</th><th>Received</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for grn in recent_grns %}
+          <tr>
+            <td><a href="/warehouse/grns/{{ grn.id }}/" style="color:var(--primary);font-weight:700;text-decoration:none;">{{ grn.grn_number }}</a></td>
+            <td style="font-size:12px;">{{ grn.account.company_name }}</td>
+            <td style="font-size:12px;">{{ grn.received_at|date:"d M Y"|default:"–" }}</td>
+            <td><span class="badge-{{ grn.status|lower }}">{{ grn.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state" style="padding:30px;"><i class="bi bi-clipboard2-x"></i><h6>No GRNs yet</h6></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Pending Inbounds -->
+  <div class="col-lg-6">
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-check2-circle"></i> Pending Inbound Approvals</h5>
+        <a href="/warehouse/inbound-approvals/" class="btn-wms btn-wms-primary btn-wms-sm">
+          <i class="bi bi-check2-circle"></i> Review
+        </a>
+      </div>
+      {% if pending_inbounds %}
+      <table class="wms-table">
+        <thead><tr><th>Reference</th><th>Account</th><th>Expected</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for inb in pending_inbounds %}
+          <tr>
+            <td><strong>{{ inb.reference }}</strong></td>
+            <td style="font-size:12px;">{{ inb.account.company_name }}</td>
+            <td style="font-size:12px;">{{ inb.expected_arrival_date|date:"d M Y" }}</td>
+            <td>
+              <a href="/warehouse/inbound-approvals/{{ inb.id }}/approve/"
+                 class="btn-wms btn-wms-success btn-wms-sm"
+                 onclick="return confirm('Approve {{ inb.reference }}?')">
+                <i class="bi bi-check-lg"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state" style="padding:30px;">
+        <i class="bi bi-check2-all" style="color:#27ae60;"></i>
+        <h6>All caught up!</h6>
+        <p>No pending inbound requests.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Recent Invoices -->
+  <div class="col-lg-12">
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-receipt-cutoff"></i> Recent Invoices</h5>
+        <div class="d-flex gap-2">
+          {% if user.is_staff %}
+          <a href="/billing/invoices/generate/" class="btn-wms btn-wms-primary btn-wms-sm">
+            <i class="bi bi-play-circle-fill"></i> Generate
+          </a>
+          {% endif %}
+          <a href="/billing/invoices/" class="btn-wms btn-wms-outline btn-wms-sm">View All</a>
+        </div>
+      </div>
+      {% if recent_invoices %}
+      <table class="wms-table">
+        <thead><tr><th>Invoice</th><th>Account</th><th>Period</th><th>Subtotal</th><th>VAT</th><th>Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for inv in recent_invoices %}
+          <tr>
+            <td><strong>{{ inv.invoice_number }}</strong></td>
+            <td style="font-size:12px;">{{ inv.account.company_name }}</td>
+            <td style="font-size:12px;">{{ inv.period_start|date:"M Y" }}</td>
+            <td>{{ inv.subtotal|floatformat:2 }}</td>
+            <td>{{ inv.vat_amount|floatformat:2 }}</td>
+            <td><strong style="color:var(--primary);">{{ inv.total|floatformat:2 }}</strong></td>
+            <td><span class="badge-{{ inv.status|lower }}">{{ inv.status }}</span></td>
+            <td>
+              <a href="/billing/invoices/{{ inv.id }}/" class="btn-wms btn-wms-outline btn-wms-sm"><i class="bi bi-eye"></i></a>
+              <a href="/billing/invoices/{{ inv.id }}/pdf/" class="btn-wms btn-wms-primary btn-wms-sm ms-1"><i class="bi bi-file-earmark-pdf"></i></a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state" style="padding:30px;">
+        <i class="bi bi-receipt"></i>
+        <h6>No invoices yet</h6>
+        <p>Use the Generate button to create monthly invoices.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// Pallet Status Doughnut Chart
+const palletCtx = document.getElementById('palletChart');
+if (palletCtx) {
+  new Chart(palletCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['In Stock', 'Dispatched', 'Reserved'],
+      datasets: [{
+        data: [{{ stats.pallets_in_stock }}, {{ stats.pallets_dispatched }}, {{ stats.pallets_reserved }}],
+        backgroundColor: ['#27ae60','#805ad5','#f0a500'],
+        borderWidth: 2,
+        borderColor: '#fff',
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '65%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.label}: ${ctx.raw}`
+          }
+        }
+      }
+    }
+  });
+}
+
+// Monthly Invoice Bar Chart
+const invoiceCtx = document.getElementById('invoiceChart');
+if (invoiceCtx) {
+  const months = {{ chart_months|safe }};
+  const totals = {{ chart_totals|safe }};
+  new Chart(invoiceCtx, {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Invoice Total',
+        data: totals,
+        backgroundColor: 'rgba(15,76,129,0.15)',
+        borderColor: '#0f4c81',
+        borderWidth: 2,
+        borderRadius: 8,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: {
+          beginAtZero: true,
+          grid: { color: '#f0f2f5' },
+          ticks: { font: { size: 11 }, callback: v => v.toFixed(0) }
+        }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

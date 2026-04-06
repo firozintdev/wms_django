@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ dispatch.dispatch_number }}{% endblock %}
+{% block page_title %}Dispatch Note{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-arrow-up-circle-fill me-2" style="color:var(--primary)"></i>{{ dispatch.dispatch_number }}</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/dispatch/">Dispatch Notes</a></li>
+      <li class="breadcrumb-item active">{{ dispatch.dispatch_number }}</li>
+    </ol></nav>
+  </div>
+  <div class="d-flex gap-2">
+    {% if dispatch.status == 'Dispatched' %}
+    <a href="/dispatch/{{ dispatch.id }}/print/" class="btn-wms btn-wms-primary">
+      <i class="bi bi-printer"></i> Print Dispatch Note
+    </a>
+    {% endif %}
+    {% if dispatch.status == 'Pending' and request.user.is_wh_staff %}
+    <a href="/dispatch/{{ dispatch.id }}/confirm/"
+       class="btn-wms btn-wms-success"
+       onclick="return confirm('Confirm this dispatch?')">
+      <i class="bi bi-check-lg"></i> Confirm Dispatch
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-info-circle-fill"></i> Dispatch Info</h5></div>
+      <table style="width:100%;font-size:13.5px;">
+        <tr><td style="color:#718096;padding:5px 0;width:40%;">Dispatch No.</td><td><strong>{{ dispatch.dispatch_number }}</strong></td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Account</td><td>{{ dispatch.account.company_name }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Driver</td><td>{{ dispatch.driver_name }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Driver ID</td><td>{{ dispatch.driver_id_number|default:"–" }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Vehicle</td><td style="font-family:monospace;">{{ dispatch.vehicle_plate }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Destination</td><td>{{ dispatch.destination|default:"–" }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Gate Pass</td><td><strong style="color:var(--primary);">{{ dispatch.gate_pass_number|default:"Not issued yet" }}</strong></td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Dispatched At</td><td>{{ dispatch.dispatched_at|date:"d M Y H:i"|default:"–" }}</td></tr>
+        <tr><td style="color:#718096;padding:5px 0;">Status</td><td><span class="badge-{{ dispatch.status|lower }}">{{ dispatch.status }}</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-boxes"></i> Pallets</h5></div>
+      <table class="wms-table">
+        <thead><tr><th>Barcode</th><th>Material</th><th>Bin Location</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for item in dispatch.items.all %}
+          {% if item.pallet %}
+          <tr>
+            <td class="barcode-cell">{{ item.pallet.barcode }}</td>
+            <td>{{ item.pallet.material.name }}</td>
+            <td>{{ item.pallet.bin_location|default:"–" }}</td>
+            <td><span class="badge-{{ item.pallet.status|lower|cut:' ' }}">{{ item.pallet.status }}</span></td>
+          </tr>
+          {% endif %}
+          {% empty %}
+          <tr><td colspan="4" class="text-center text-muted py-3">No items.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

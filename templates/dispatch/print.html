@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dispatch Note – {{ dispatch.dispatch_number }}</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: Arial, sans-serif; font-size:12px; color:#000; background:#fff; }
+    .page { width:210mm; min-height:297mm; padding:15mm; margin:0 auto; }
+
+    .header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; padding-bottom:14px; border-bottom:2px solid #000; }
+    .logo-box { display:flex; align-items:center; gap:10px; }
+    .logo-icon { width:46px; height:46px; background:#0f4c81; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:20px; color:#fff; font-weight:900; }
+    .company-name { font-size:18px; font-weight:900; color:#0f4c81; }
+    .company-sub { font-size:10px; color:#666; margin-top:2px; }
+    .doc-title { text-align:right; }
+    .doc-title h1 { font-size:22px; font-weight:900; color:#0f4c81; }
+    .doc-title .ref { font-size:13px; font-weight:700; color:#333; margin-top:4px; }
+    .status-stamp { display:inline-block; border:3px solid #27ae60; color:#27ae60; font-weight:900; padding:4px 12px; border-radius:6px; font-size:14px; letter-spacing:2px; }
+
+    .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px; }
+    .info-box { border:1px solid #ddd; border-radius:6px; padding:12px; }
+    .info-box h4 { font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#0f4c81; margin-bottom:8px; border-bottom:1px solid #e2e8f0; padding-bottom:4px; }
+    .info-row { display:flex; margin-bottom:4px; }
+    .info-label { font-size:10px; color:#666; width:110px; flex-shrink:0; }
+    .info-val { font-size:11px; font-weight:700; }
+
+    table { width:100%; border-collapse:collapse; margin-bottom:18px; }
+    thead th { background:#0f4c81; color:#fff; padding:7px 10px; font-size:10px; text-align:left; }
+    tbody td { padding:7px 10px; border-bottom:1px solid #e8ecf0; font-size:11px; }
+    tbody tr:nth-child(even) td { background:#f8fafc; }
+    tfoot td { padding:6px 10px; font-weight:700; border-top:2px solid #000; }
+
+    .signature-section { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; margin-top:30px; }
+    .sig-box { text-align:center; }
+    .sig-line { border-top:1px solid #000; margin-top:50px; padding-top:6px; font-size:10px; color:#666; }
+
+    .footer { margin-top:20px; text-align:center; font-size:9px; color:#999; border-top:1px solid #eee; padding-top:10px; }
+
+    @media print {
+      body { background:#fff; }
+      .no-print { display:none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Print / Back buttons -->
+<div class="no-print" style="position:fixed;top:16px;right:16px;display:flex;gap:8px;z-index:99;">
+  <a href="/dispatch/{{ dispatch.id }}/"
+     style="background:#fff;border:1.5px solid #0f4c81;color:#0f4c81;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;display:flex;align-items:center;gap:6px;">
+    ← Back
+  </a>
+  <button onclick="window.print()"
+    style="background:#0f4c81;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">
+    🖨 Print
+  </button>
+</div>
+
+<div class="page">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-box">
+      <div class="logo-icon">W</div>
+      <div>
+        <div class="company-name">WMS Warehouse</div>
+        <div class="company-sub">Warehouse Management System</div>
+      </div>
+    </div>
+    <div class="doc-title">
+      <h1>DISPATCH NOTE</h1>
+      <div class="ref">{{ dispatch.dispatch_number }}</div>
+      <div style="margin-top:6px;">
+        <span class="status-stamp">{{ dispatch.status }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Grid -->
+  <div class="info-grid">
+    <div class="info-box">
+      <h4>Customer Information</h4>
+      <div class="info-row"><span class="info-label">Company:</span><span class="info-val">{{ dispatch.account.company_name }}</span></div>
+      <div class="info-row"><span class="info-label">Contact:</span><span class="info-val">{{ dispatch.account.contact_person }}</span></div>
+      <div class="info-row"><span class="info-label">Phone:</span><span class="info-val">{{ dispatch.account.contact_phone }}</span></div>
+      <div class="info-row"><span class="info-label">Destination:</span><span class="info-val">{{ dispatch.destination|default:"–" }}</span></div>
+    </div>
+    <div class="info-box">
+      <h4>Driver & Vehicle</h4>
+      <div class="info-row"><span class="info-label">Driver Name:</span><span class="info-val">{{ dispatch.driver_name }}</span></div>
+      <div class="info-row"><span class="info-label">Driver ID:</span><span class="info-val">{{ dispatch.driver_id_number|default:"–" }}</span></div>
+      <div class="info-row"><span class="info-label">Vehicle Plate:</span><span class="info-val">{{ dispatch.vehicle_plate }}</span></div>
+      <div class="info-row"><span class="info-label">Gate Pass:</span><span class="info-val" style="color:#0f4c81;font-size:13px;">{{ dispatch.gate_pass_number }}</span></div>
+      <div class="info-row"><span class="info-label">Dispatched At:</span><span class="info-val">{{ dispatch.dispatched_at|date:"d M Y H:i" }}</span></div>
+    </div>
+  </div>
+
+  <!-- Pallet Table -->
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Barcode</th>
+        <th>Material / Description</th>
+        <th>Bin Location</th>
+        <th>Condition</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in dispatch.items.all %}
+      {% if item.pallet %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td style="font-family:monospace;font-weight:700;">{{ item.pallet.barcode }}</td>
+        <td>{{ item.pallet.material.name }}</td>
+        <td>{{ item.pallet.bin_location|default:"–" }}</td>
+        <td>Good</td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3" style="text-align:right;">Total Pallets Dispatched:</td>
+        <td colspan="2">{{ dispatch.items.count }}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  {% if dispatch.notes %}
+  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:10px;margin-bottom:18px;font-size:11px;">
+    <strong>Notes:</strong> {{ dispatch.notes }}
+  </div>
+  {% endif %}
+
+  <!-- Signatures -->
+  <div class="signature-section">
+    <div class="sig-box">
+      <div class="sig-line">Prepared By (WH Staff)</div>
+    </div>
+    <div class="sig-box">
+      <div class="sig-line">Driver Signature</div>
+    </div>
+    <div class="sig-box">
+      <div class="sig-line">Authorized By</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Generated by WMS — {{ dispatch.dispatch_number }} — {{ dispatch.dispatched_at|date:"d M Y H:i" }}
+  </div>
+</div>
+
+</body>
+</html>

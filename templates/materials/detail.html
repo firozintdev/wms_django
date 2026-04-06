@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ material.name }}{% endblock %}
+{% block page_title %}Material Detail{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-archive-fill me-2" style="color:var(--primary)"></i>{{ material.name }}</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/materials/">Materials</a></li>
+      <li class="breadcrumb-item active">{{ material.name }}</li>
+    </ol></nav>
+  </div>
+  <div class="d-flex gap-2">
+    {% if material.product_type == 'Pallet' %}<span class="badge-pallet" style="font-size:13px;padding:6px 14px;">Pallet</span>
+    {% else %}<span class="badge-space" style="font-size:13px;padding:6px 14px;">Space (2PL)</span>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-info-circle-fill"></i> Details</h5></div>
+      <table style="width:100%;font-size:13.5px;">
+        <tr><td style="color:#718096;padding:6px 0;width:40%;">Name</td><td><strong>{{ material.name }}</strong></td></tr>
+        <tr><td style="color:#718096;padding:6px 0;">SKU / Item Code</td><td style="font-family:monospace;">{{ material.sku|default:"–" }}</td></tr>
+        <tr><td style="color:#718096;padding:6px 0;">Category</td><td>{{ material.category.name }}</td></tr>
+        <tr><td style="color:#718096;padding:6px 0;">Type</td><td>{{ material.get_product_type_display }}</td></tr>
+        <tr><td style="color:#718096;padding:6px 0;">Status</td><td>{% if material.is_active %}<span class="badge-active">Active</span>{% else %}<span class="badge-draft">Inactive</span>{% endif %}</td></tr>
+        {% if material.description %}<tr><td style="color:#718096;padding:6px 0;">Description</td><td>{{ material.description }}</td></tr>{% endif %}
+      </table>
+    </div>
+  </div>
+
+  {% if material.is_pallet %}
+  <div class="col-md-6">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-tags-fill"></i> Pallet Tags</h5></div>
+      {% for tag in material.pallet_tags.all %}
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f0f2f5;">
+        <div style="width:28px;height:28px;border-radius:8px;background:{% if tag.is_mandatory %}#0f4c81{% else %}#e2e8f0{% endif %};
+          display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;
+          color:{% if tag.is_mandatory %}#fff{% else %}#718096{% endif %};">
+          {{ tag.tag_number }}
+        </div>
+        <div style="flex:1;">
+          <strong>{{ tag.label }}</strong>
+          {% if tag.is_mandatory %}<span style="font-size:10px;color:#e53e3e;margin-left:6px;font-weight:700;">MANDATORY</span>{% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <p style="color:#a0aec0;font-size:13px;">No tags defined.</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="col-md-6">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-grid-3x3-gap-fill"></i> Space Info</h5></div>
+      <div style="background:#e6f9f0;border-radius:10px;padding:20px;text-align:center;">
+        <div style="font-size:40px;font-weight:900;color:#27ae60;">25 sqm</div>
+        <div style="font-size:13px;color:#48bb78;">per unit</div>
+      </div>
+      <p style="font-size:13px;color:#718096;margin-top:14px;">
+        Customer-controlled space (2PL). No individual pallet tracking for this product type.
+      </p>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if material.attribute_values.all %}
+  <div class="col-12">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-list-task"></i> Custom Attributes</h5></div>
+      <div class="row g-2">
+        {% for av in material.attribute_values.all %}
+        <div class="col-md-3">
+          <div style="background:#f8fafc;border-radius:8px;padding:12px;">
+            <div style="font-size:11px;color:#718096;margin-bottom:4px;">{{ av.category_attribute.label }}</div>
+            <strong style="font-size:13.5px;">{{ av.value }}</strong>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

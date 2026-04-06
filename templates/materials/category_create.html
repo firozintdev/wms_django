@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Add Category{% endblock %}
+{% block page_title %}Add Material Category{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1><i class="bi bi-folder-plus me-2" style="color:var(--primary)"></i>Add Category</h1>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/materials/categories/">Categories</a></li>
+      <li class="breadcrumb-item active">New</li>
+    </ol></nav>
+  </div>
+</div>
+
+<form method="post">
+{% csrf_token %}
+<div class="row g-3">
+
+  <div class="col-lg-5">
+    <div class="wms-card">
+      <div class="wms-card-header"><h5><i class="bi bi-info-circle-fill"></i> Category Info</h5></div>
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label">Category Name *</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. Dry Goods, Electronics, Chemicals" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Description</label>
+          <textarea name="description" class="form-control" rows="3" placeholder="Brief description of this category..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="wms-card">
+      <button type="submit" class="btn-wms btn-wms-primary w-100 justify-content-center mb-2">
+        <i class="bi bi-check-lg"></i> Create Category
+      </button>
+      <a href="/materials/categories/" class="btn-wms btn-wms-outline w-100 justify-content-center">
+        <i class="bi bi-arrow-left"></i> Cancel
+      </a>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="wms-card">
+      <div class="wms-card-header">
+        <h5><i class="bi bi-sliders"></i> Custom Attributes</h5>
+        <button type="button" class="btn-wms btn-wms-outline btn-wms-sm" onclick="addAttr()">
+          <i class="bi bi-plus-lg"></i> Add Field
+        </button>
+      </div>
+      <p style="font-size:12.5px;color:#718096;margin-bottom:14px;">
+        Define extra fields customers must fill in for each material in this category.
+        E.g. Weight, Country of Origin, Expiry Date.
+      </p>
+
+      <div id="attrContainer">
+        <!-- attributes added by JS -->
+      </div>
+
+      <div id="emptyAttr" style="text-align:center;padding:24px;color:#a0aec0;">
+        <i class="bi bi-sliders" style="font-size:28px;display:block;margin-bottom:8px;"></i>
+        No custom attributes yet. Click <strong>Add Field</strong> to add one.
+      </div>
+    </div>
+  </div>
+
+</div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let attrCount = 0;
+const types = [
+  {% for val, label in attr_types %}
+  { val: "{{ val }}", label: "{{ label }}" },
+  {% endfor %}
+];
+
+function addAttr() {
+  document.getElementById('emptyAttr').style.display = 'none';
+  const idx = attrCount++;
+  const container = document.getElementById('attrContainer');
+  const div = document.createElement('div');
+  div.id = `attr-${idx}`;
+  div.style.cssText = 'border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:10px;background:#fafbfc;';
+
+  let typeOptions = types.map(t => `<option value="${t.val}">${t.label}</option>`).join('');
+
+  div.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span style="font-size:12px;font-weight:700;color:#718096;">Field #${idx + 1}</span>
+      <button type="button" onclick="removeAttr(${idx})"
+        style="background:none;border:none;color:#e53e3e;cursor:pointer;font-size:15px;">
+        <i class="bi bi-trash3"></i>
+      </button>
+    </div>
+    <div class="row g-2">
+      <div class="col-md-4">
+        <label style="font-size:11px;font-weight:600;color:#718096;margin-bottom:4px;display:block;">Field Key *</label>
+        <input type="text" name="attr_name" class="form-control form-control-sm"
+          placeholder="e.g. weight" required>
+        <div style="font-size:10px;color:#a0aec0;margin-top:2px;">Internal key, no spaces</div>
+      </div>
+      <div class="col-md-4">
+        <label style="font-size:11px;font-weight:600;color:#718096;margin-bottom:4px;display:block;">Display Label *</label>
+        <input type="text" name="attr_label" class="form-control form-control-sm"
+          placeholder="e.g. Weight (kg)" required>
+      </div>
+      <div class="col-md-2">
+        <label style="font-size:11px;font-weight:600;color:#718096;margin-bottom:4px;display:block;">Type</label>
+        <select name="attr_type" class="form-select form-select-sm">
+          ${typeOptions}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label style="font-size:11px;font-weight:600;color:#718096;margin-bottom:4px;display:block;">Required?</label>
+        <div style="padding-top:6px;">
+          <input type="checkbox" name="attr_required" value="${idx}"
+            style="width:18px;height:18px;accent-color:var(--primary);">
+        </div>
+      </div>
+    </div>`;
+
+  container.appendChild(div);
+}
+
+function removeAttr(idx) {
+  const el = document.getElementById(`attr-${idx}`);
+  if (el) el.remove();
+  if (document.getElementById('attrContainer').children.length === 0) {
+    document.getElementById('emptyAttr').style.display = 'block';
+  }
+}
+</script>
+{% endblock %}

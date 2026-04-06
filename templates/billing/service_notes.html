@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Service Notes{% endblock %}
+{% block page_title %}Service Notes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-file-earmark-text-fill me-2" style="color:var(--primary)"></i>Service Notes</h1>
+</div>
+<div class="wms-card">
+  <div class="wms-card-header"><h5><i class="bi bi-list-ul"></i> All Service Notes</h5></div>
+  <table class="wms-table">
+    <thead>
+      <tr><th>Reference</th><th>Account</th><th>Type</th><th>Total</th><th>Email Sent</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      {% for note in notes %}
+      <tr>
+        <td><strong>{{ note.reference }}</strong></td>
+        <td>{{ note.account.company_name }}</td>
+        <td>
+          {% if note.note_type == 'Receiving' %}<span class="badge-approved">Receiving</span>
+          {% elif note.note_type == 'Sending' %}<span class="badge-dispatched">Sending</span>
+          {% else %}<span class="badge-pending">Extra Service</span>{% endif %}
+        </td>
+        <td><strong>{{ note.total|floatformat:2 }}</strong></td>
+        <td>{% if note.email_sent %}<span class="badge-active">Sent</span>{% else %}<span class="badge-draft">Pending</span>{% endif %}</td>
+        <td style="font-size:12px;">{{ note.created_at|date:"d M Y H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">
+        <div class="empty-state"><i class="bi bi-file-earmark-x"></i><h6>No service notes yet</h6></div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

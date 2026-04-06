@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Materials{% endblock %}
+{% block page_title %}Materials{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-archive-fill me-2" style="color:var(--primary)"></i>Materials</h1>
+  <a href="/materials/create/" class="btn-wms btn-wms-primary"><i class="bi bi-plus-lg"></i> Add Material</a>
+</div>
+<div class="wms-card">
+  <div class="wms-card-header"><h5><i class="bi bi-list-ul"></i> Product List</h5></div>
+  <table class="wms-table">
+    <thead><tr><th>Name</th><th>SKU</th><th>Type</th><th>Category</th><th>Tags</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for mat in materials %}
+      <tr>
+        <td><strong>{{ mat.name }}</strong><div style="font-size:11px;color:#a0aec0;">{{ mat.description|truncatechars:50 }}</div></td>
+        <td style="font-family:monospace;font-size:12px;">{{ mat.sku|default:"–" }}</td>
+        <td>{% if mat.product_type == "Pallet" %}<span class="badge-pallet">Pallet</span>{% else %}<span class="badge-space">Space</span>{% endif %}</td>
+        <td>{{ mat.category.name }}</td>
+        <td>{% if mat.product_type == "Pallet" %}{{ mat.pallet_tags.count }}/6 tags{% else %}–{% endif %}</td>
+        <td>{% if mat.is_active %}<span class="badge-active">Active</span>{% else %}<span class="badge-draft">Inactive</span>{% endif %}</td>
+        <td><a href="/materials/{{ mat.id }}/" class="btn-wms btn-wms-outline btn-wms-sm"><i class="bi bi-eye"></i> View</a></td>
+      </tr>
+      {% empty %}<tr><td colspan="7"><div class="empty-state"><i class="bi bi-archive"></i><h6>No materials yet</h6><p>Add your first material to get started.</p></div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
