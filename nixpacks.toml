@@ -1,5 +1,5 @@
 [phases.setup]
-nixPkgs = ["python312", "libpq", "libjpeg", "zlib"]
+nixPkgs = ["python312", "libjpeg", "zlib"]
 
 [phases.install]
 cmds = ["pip install --no-cache-dir -r requirements.txt"]
