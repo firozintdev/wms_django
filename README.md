@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # WMS Todo (Django + PostgreSQL + Dokploy Nixpacks)
 
 A minimal Django To-Do application with image upload support, configured for **Python 3.12.3**, **PostgreSQL**, and **Nixpacks on Dokploy**.
@@ -28,3 +29,7 @@ python manage.py runserver
    MEDIA_ROOT=/app/media
    ```
 6. Add your domain on container port `8000` with HTTPS / Let's Encrypt enabled, and click **Deploy**.
+=======
+# wms_django
+Warehouse Management System
+>>>>>>> c04479c37cd7aff2e0202801c7ea9c168c6b2899
