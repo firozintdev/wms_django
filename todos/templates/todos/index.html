@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WMS Todo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 3rem auto; padding: 0 1rem; color: #111827; }
+    form.add { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+    input[type="text"] { flex: 1 1 220px; padding: 0.65rem 0.8rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 1rem; }
+    input[type="file"] { font-size: 0.9rem; align-self: center; }
+    button { padding: 0.65rem 1rem; border: 0; border-radius: 6px; background: #111827; color: #fff; cursor: pointer; }
+    ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+    li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid #e5e7eb; border-radius: 6px; }
+    .done { text-decoration: line-through; color: #6b7280; }
+    .actions { display: flex; gap: 0.4rem; }
+    .btn-ghost { background: #f3f4f6; color: #111827; }
+    .btn-del { background: #fee2e2; color: #991b1b; }
+    .meta { color: #6b7280; font-size: 0.9rem; margin-bottom: 1rem; }
+    .error { color: #991b1b; background: #fee2e2; padding: 0.6rem 0.8rem; border-radius: 6px; margin-bottom: 1rem; }
+    .thumb { max-height: 96px; border-radius: 6px; margin-top: 0.4rem; display: block; }
+  </style>
+</head>
+<body>
+  <h1>WMS Todo</h1>
+  <p class="meta">{{ remaining }} remaining</p>
+
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% endif %}
+
+  <form class="add" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="text" name="title" placeholder="Add a task..." required autofocus>
+    <input type="file" name="image" accept="image/jpeg,image/png,image/webp">
+    <button type="submit">Add</button>
+  </form>
+
+  <ul>
+    {% for todo in todos %}
+      <li>
+        <div>
+          <span class="{% if todo.is_done %}done{% endif %}">{{ todo.title }}</span>
+          {% if todo.image %}
+            <img class="thumb" src="{{ todo.image.url }}" alt="{{ todo.title }}">
+          {% endif %}
+        </div>
+        <div class="actions">
+          <form method="post" action="{% url 'todos:toggle' todo.pk %}">
+            {% csrf_token %}
+            <button class="btn-ghost" type="submit">{% if todo.is_done %}Undo{% else %}Done{% endif %}</button>
+          </form>
+          <form method="post" action="{% url 'todos:delete' todo.pk %}">
+            {% csrf_token %}
+            <button class="btn-del" type="submit">Delete</button>
+          </form>
+        </div>
+      </li>
+    {% empty %}
+      <li>No tasks yet.</li>
+    {% endfor %}
+  </ul>
+</body>
+</html>

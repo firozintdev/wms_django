@@ -1,0 +1,11 @@
+[phases.setup]
+nixPkgs = ["python312", "libpq", "libjpeg", "zlib"]
+
+[phases.install]
+cmds = ["pip install --no-cache-dir -r requirements.txt"]
+
+[phases.build]
+cmds = ["python manage.py collectstatic --noinput"]
+
+[start]
+cmd = "python manage.py migrate --noinput && gunicorn wms.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 120"
